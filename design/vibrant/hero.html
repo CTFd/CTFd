@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IGT CTF hero render</title>
+<!--
+  Renders the landing hero and the social card from the real map renderer
+  (CTFd/themes/igt/assets/js/map/world3d.js) with made-up categories, so the
+  landing shows exactly the world players will sail. See README.md for the
+  headless Chrome command.
+  Query: ?w=2560&h=1440&left=0.36&zoom=1&dx=0&dy=0  (left = share of the width kept as open sea for the copy)
+-->
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../CTFd/themes/igt/node_modules/three/build/three.module.js",
+    "three/addons/": "../../CTFd/themes/igt/node_modules/three/examples/jsm/"
+  }
+}
+</script>
+<style>
+  html, body { margin: 0; background: #164a70; overflow: hidden; }
+  canvas { display: block; }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 800; src: url("../../CTFd/themes/igt/node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url("../../CTFd/themes/igt/node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2") format("woff2"); }
+  .card { position: absolute; left: 56px; top: 50%; transform: translateY(-50%) rotate(-2deg); padding: 22px 34px 26px; background: #fff4dc; border: 5px solid #1b1630; border-radius: 26px; box-shadow: 10px 10px 0 #1b1630; font-family: "Barlow Condensed", sans-serif; color: #1b1630; }
+  .card b { display: block; font-weight: 800; font-size: 118px; line-height: 0.9; color: #ffc93c; -webkit-text-stroke: 4px #1b1630; paint-order: stroke fill; text-shadow: 7px 7px 0 #1b1630; }
+  .card span { display: block; margin-top: 14px; font-weight: 700; font-size: 30px; letter-spacing: 0.14em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script type="module">
+  import { buildLayout, WORLD_W } from "../../CTFd/themes/igt/assets/js/map/layout.js";
+  import { World, K, HK } from "../../CTFd/themes/igt/assets/js/map/world3d.js";
+
+  const q = new URLSearchParams(location.search);
+  const W = Number(q.get("w") || 2560);
+  const H = Number(q.get("h") || 1440);
+  const LEFT = Number(q.get("left") || 0.36);
+  const ZOOM = Number(q.get("zoom") || 1);
+  const DX = Number(q.get("dx") || 0);
+  const DY = Number(q.get("dy") || 0);
+
+  // Seven made-up categories, five or six challenges each; a few solved,
+  // a few first bloods, two locked under cloud.
+  const cats = ["Web", "Pwn", "Crypto", "Reverse", "Forensics", "Misc", "Hardware"];
+  const challenges = [];
+  let id = 1;
+  cats.forEach((cat, ci) => {
+    const n = 5 + (ci % 2);
+    for (let k = 0; k < n; k++) {
+      challenges.push({
+        id: id,
+        name: `${cat} ${k + 1}`,
+        category: cat,
+        value: 100 + ((id * 37) % 5) * 100,
+        solves: 3 + (id % 9),
+        solved_by_me: (id * 7) % 5 === 0,
+        type: id === 9 || id === 26 ? "hidden" : "standard",
+        tags: [],
+      });
+      id++;
+    }
+  });
+  window.init = { userMode: "teams", teamId: null, userId: null };
+
+  const layout = buildLayout(challenges, {});
+  const canvas = document.getElementById("c");
+  canvas.style.width = W + "px";
+  canvas.style.height = H + "px";
+  const world = new World(canvas);
+  world.build(layout);
+  const bloods = new Map([[3, { account_id: 1 }], [14, { account_id: 2 }], [22, { account_id: 3 }]]);
+  world.setSites(layout.sites, { bloods, me: null, dim: new Set() });
+
+  // Fit the islands into the right side of the frame.
+  const b = layout.bounds;
+  const pad = 150;
+  const box = { x0: b.minX - pad, y0: b.minY - pad, x1: b.maxX + pad, y1: b.maxY + pad };
+  const left = W * LEFT;
+  const top = H * 0.08;
+  const bottom = H * 0.03;
+  const right = W * 0.02;
+  const scale = ZOOM * Math.min((W - left - right) / (box.x1 - box.x0), (H - top - bottom) / ((box.y1 - box.y0) * K + 50 * HK));
+  const sx = (left + W - right) / 2;
+  const sy = (top + H - bottom) / 2;
+  const cx = (box.x0 + box.x1) / 2 - (sx - W / 2) / scale;
+  const cy = (box.y0 + box.y1) / 2 - (sy - H / 2 + 20 * HK * scale) / (scale * K);
+
+  world.setSize(W, H, 1);
+  world.setView(cx + DX, cy + DY, scale, W, H, 1);
+  let t = 6.2;
+  for (let i = 0; i < 4; i++) world.render(t += 0.016, 0.016, false);
+  if (q.get("card")) {
+    const c = document.createElement("div");
+    c.className = "card";
+    c.innerHTML = "<b></b><span></span>";
+    c.querySelector("b").textContent = q.get("card");
+    c.querySelector("span").textContent = q.get("sub") || "Capture the flag";
+    document.body.appendChild(c);
+  }
+  document.title = "ready";
+</script>
+</body>
+</html>
