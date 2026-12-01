@@ -1,0 +1,56 @@
+{# The landing hero: the board's own renderer, live (assets/js/landing.js), over a still
+   (design/vibrant/hero.html), the event clock and the way in. Shown on "/" above the admin's index page. #}
+<section class="landing" aria-labelledby="landing-title">
+  {# The still shows at once; the live world (assets/js/landing.js) fades in over it.
+     Files are named isles-* so browsers holding the old hero don't reuse it. #}
+  <div class="landing-art" aria-hidden="true">
+    <picture>
+      <source
+        type="image/webp"
+        srcset="{{ url_for('views.themes', path='img/isles-1280.webp') }} 1280w, {{ url_for('views.themes', path='img/isles-2560.webp') }} 2560w"
+        sizes="100vw"
+      >
+      <img src="{{ url_for('views.themes', path='img/isles-1280.jpg') }}" alt="" fetchpriority="high">
+    </picture>
+    <canvas class="landing-world"></canvas>
+  </div>
+
+  <div class="landing-copy">
+    <p class="eyebrow">{% trans %}Capture the flag{% endtrans %} · {{ get_mode_as_word(plural=True, capitalize=True) }}</p>
+    <h1 id="landing-title">{{ Configs.ctf_name }}</h1>
+    <p class="landing-lede">
+      {% trans %}Every category is an island, every challenge a flag. Capture flags, clear the clouds, and race the other crews to first blood.{% endtrans %}
+    </p>
+
+    <div class="landing-clock" x-data="Clock" x-show="label" x-cloak :data-state="state" role="timer" aria-live="off">
+      <span class="eyebrow" x-text="prefix"></span>
+      <span class="landing-clock-time" x-text="label"></span>
+    </div>
+
+    <div class="landing-actions">
+      {% if authed() %}
+        <a class="btn btn-primary" href="{{ url_for('challenges.listing') }}" data-swoop>{% trans %}Open the map{% endtrans %}</a>
+        <a class="btn btn-outline-secondary" href="{{ url_for('scoreboard.listing') }}">{% trans %}Scoreboard{% endtrans %}</a>
+      {% else %}
+        {% if registration_visible() %}
+          <a class="btn btn-primary" href="{{ url_for('auth.register') }}">{% trans %}Register{% endtrans %}</a>
+        {% endif %}
+        <a class="btn btn-outline-secondary" href="{{ url_for('auth.login') }}">{% trans %}Log in{% endtrans %}</a>
+      {% endif %}
+    </div>
+
+    <dl class="landing-facts" x-data="{ fmt(t) { return t ? new Date(t * 1000).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '' } }">
+      {% if Configs.start %}
+        <div><dt class="eyebrow">{% trans %}Opens{% endtrans %}</dt><dd class="mono" x-text="fmt({{ Configs.start | tojson }})"></dd></div>
+      {% endif %}
+      {% if Configs.end %}
+        <div><dt class="eyebrow">{% trans %}Closes{% endtrans %}</dt><dd class="mono" x-text="fmt({{ Configs.end | tojson }})"></dd></div>
+      {% endif %}
+      {% if get_config("team_size") %}
+        <div><dt class="eyebrow">{% trans %}Team size{% endtrans %}</dt><dd class="mono">{% trans %}up to{% endtrans %} {{ get_config("team_size") }}</dd></div>
+      {% endif %}
+    </dl>
+  </div>
+
+  <img class="landing-north" src="{{ url_for('views.themes', path='img/compass.svg') }}" alt="" aria-hidden="true" width="72" height="72">
+</section>
