@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IGT CTF promo: compositor</title>
+<!--
+  The edit. Plays the captured shots (PNG sequences in <work>/shots/<name>/) on
+  the music's timeline and draws the motion graphics over them in the site's
+  look: cream plates, 3px ink outline, hard offset shadow, Barlow Condensed.
+  Everything is a function of film time, so tools/capture.mjs renders it frame
+  by frame (eval go() at 0; __frameReady waits for this frame's images).
+
+    film.html?work=<file url of the work folder>[&at=12.3]   (&at: one still)
+
+  Timings come from the beat grid of the private music (123 BPM, bar = 1.951 s,
+  bar 1 at 1.921 s). EDIT and TITLES below are the whole edit decision list.
+-->
+<link rel="stylesheet" href="../../../CTFd/themes/igt/node_modules/@fontsource/barlow-condensed/800.css">
+<link rel="stylesheet" href="../../../CTFd/themes/igt/node_modules/@fontsource/barlow-condensed/700.css">
+<link rel="stylesheet" href="../../../CTFd/themes/igt/node_modules/@fontsource/barlow/600.css">
+<link rel="stylesheet" href="../../../CTFd/themes/igt/node_modules/@fontsource/caveat/700.css">
+<style>
+  :root { --ink: #1b1630; --ink-2: #4a4560; --cream: #fff4dc; --paper: #fffaf0; --sun: #ffc93c; --blood: #ff3b4e; --sea: #1f5f8b; }
+  html, body { margin: 0; background: #000; overflow: hidden; }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--sea); }
+  canvas { position: absolute; inset: 0; }
+  #flash { position: absolute; inset: 0; background: #fffaf0; opacity: 0; pointer-events: none; }
+  #fx { position: absolute; inset: 0; pointer-events: none; }
+  .plate {
+    position: absolute; left: 0; top: 0; padding: 14px 34px 18px; white-space: nowrap;
+    background: var(--cream); color: var(--ink); border: 4px solid var(--ink); border-radius: 18px;
+    font-family: "Barlow Condensed", sans-serif; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 0.02em; line-height: 0.95; font-size: 92px;
+    box-shadow: var(--sx, 10px) var(--sy, 10px) 0 var(--ink); transform-origin: 50% 50%; opacity: 0;
+  }
+  .plate.sun { background: var(--sun); }
+  .plate.red { background: var(--blood); color: var(--paper); }
+  .plate.ink { background: var(--ink); color: var(--sun); border-color: var(--ink); box-shadow: var(--sx, 10px) var(--sy, 10px) 0 var(--sun); }
+  .plate.small { font-size: 54px; padding: 10px 26px 13px; border-radius: 14px; }
+  .plate.huge { font-size: 210px; padding: 18px 54px 26px; border-radius: 26px; border-width: 6px; }
+  .hand { position: absolute; font-family: "Caveat", cursive; font-weight: 700; font-size: 104px; color: var(--paper);
+    -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; opacity: 0; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="a" width="1920" height="1080"></canvas>
+  <div id="fx"></div>
+  <div id="flash"></div>
+</div>
+<script>
+  const q = new URLSearchParams(location.search);
+  const WORK = q.get("work");
+  const FPS = 30, W = 1920, H = 1080;
+  const BAR = 240 / 123, BEAT = 60 / 123, B1 = 1.921;
+  // The film opens on the gramophone: the needle meets the record at D, and the
+  // song plays from its start there, so film time = song time + D.
+  const D = 1.9;
+  const bar = (n, beat = 0) => D + B1 + (n - 1) * BAR + beat * BEAT; // song bar n (1-based), beat 0..3
+
+  // ---- edit decision list ----------------------------------------------
+  // shot: folder in <work>/shots; at: film start; end: film end; src: source
+  // time at `at`; rate: source seconds per film second; zoom(t, u): push-ins.
+  const EDIT = [
+    // the arm swings over, the needle drops, the song plays through the horn
+    { shot: "gramo-open", at: 0, end: bar(3) - 0.9, src: 0 },
+    // cut in mid-descent: the keeper lands on bar 3, where the music turns clean
+    { shot: "hook", at: bar(3) - 0.9, end: bar(5), src: 1.02, shake: [[bar(3), 0.35, 14]] },
+    // the landing from just before the cursor heads for "Open the map"; the push
+    // eases back to 1 before the flight so its last frame still matches the board's first
+    { shot: "landing", at: bar(5), end: bar(8), src: 4.05, focus: [1250, 560],
+      zoom: (u, t) => 1 + 0.1 * bell(t, bar(5) - 1, bar(5) + 1.4, 1.0) },
+    { shot: "board-take", at: bar(8), end: bar(10), src: 0, zoom: u => 1 + 0.05 * u },
+    { shot: "sweep", at: bar(10), end: bar(11), src: 0 },
+    { shot: "board-take", at: bar(11), end: bar(18), src: bar(11) - bar(8),
+      // punch in on the flag field while typing, back out for the Captured! stamp
+      zoom: (u, t) => 1 + 0.32 * bell(t, bar(14) - 0.3, bar(15) - 0.12, 0.25), focus: [1450, 700],
+      shake: [[bar(15), 0.3, 10]] },
+    { shot: "keepers-take", at: bar(18), end: bar(21), src: 0.12, focus: [960, 400], zoom: u => 1.5 + 0.06 * u },
+    { shot: "keepers", at: bar(21), end: bar(22), src: 0.1 },
+    // the build into the chorus: the busiest island rises, the camera circles it
+    { shot: "orbit", at: bar(22), end: bar(24), src: 0 },
+    { shot: "board", at: bar(24), end: bar(25), src: 0 },
+    { shot: "lift", at: bar(25), end: bar(26), src: 0 },
+    { shot: "drop2", at: bar(26), end: bar(27), src: 0 },
+    { shot: "scoreboard-take", at: bar(27), end: bar(28), src: 1.2, zoom: u => 1.08 - 0.08 * u },
+    { shot: "sweep", at: bar(28), end: bar(29), src: 0.2, rate: 0.85 },
+    { shot: "rise", at: bar(29), end: bar(30), src: 0, rate: 1.2 },
+    { shot: "end", at: bar(30), end: 64.0 + D, src: 0 },
+  ];
+  const FILM_END = 64.0 + D;
+  const FADE_IN = 0.5; // from black at the very start
+  // White flashes on hits: [time, length]
+  const FLASHES = [[bar(3), 0.18], [bar(8), 0.12], [bar(15), 0.16], [bar(24), 0.22]];
+
+  // ---- titles: [text, class, in, out, x, y, opts] (x, y = plate centre) ----
+  const TITLES = [
+    ["First blood.", "red", bar(3), bar(4) - 0.15, 960, 250, { rot: -3 }],
+    ["IGT CTF", "huge sun", bar(4), bar(5), 960, 470, { rot: -2 }],
+    ["capture the flag", "hand", bar(4, 2), bar(5), 1040, 690, {}],
+    ["the board is a world", "hand", bar(5), bar(6, 2), 1250, 930, {}],
+    ["Every category", "", bar(8), bar(10), 960, 820, { rot: -2 }],
+    ["is an island.", "sun", bar(9), bar(10), 1010, 935, { rot: 1.5 }],
+    ["Every challenge", "", bar(10), bar(11), 960, 790, { rot: 2 }],
+    ["is a flag.", "sun", bar(10, 2), bar(11), 900, 905, { rot: -1.5 }],
+    ["Plant it first", "red", bar(16), bar(17) + BEAT * 2, 700, 900, { rot: -2 }],
+    ["and your keeper holds it.", "", bar(17), bar(18), 900, 1005, { rot: 1, cls: "small" }],
+    ["Captains dress the keeper", "", bar(18, 1), bar(21), 960, 975, { rot: -1.5, cls: "small" }],
+    ["Ready.", "", bar(23), bar(24), 560, 930, { rot: -3 }],
+    ["Set.", "", bar(23, 1), bar(24), 930, 930, { rot: 2 }],
+    ["Sail!", "sun", bar(23, 2), bar(24), 1300, 930, { rot: -2 }],
+    ["Web · Crypto · Pwn", "sun", bar(24), bar(25), 960, 930, { rot: -2 }],
+    ["Forensics · Reversing", "", bar(25), bar(26), 960, 930, { rot: 2 }],
+    ["First bloods drop in", "red", bar(26), bar(27), 960, 930, { rot: -2 }],
+    ["Live scoreboard", "ink", bar(27), bar(28), 960, 930, { rot: 1.5 }],
+    ["Your crew. Your keeper.", "", bar(28), bar(29), 960, 930, { rot: -1.5 }],
+    ["IGT CTF", "huge sun", bar(30), FILM_END + 1, 960, 430, { rot: -2 }],
+    ["Capture the flag · teams", "", bar(30, 2), FILM_END + 1, 960, 640, { rot: 1.5, cls: "small" }],
+    ["Register your crew", "red", bar(31), FILM_END + 1, 960, 790, { rot: -1.5, cls: "small" }],
+    ["date & place coming soon", "hand", bar(31, 2), FILM_END + 1, 960, 905, {}],
+  ];
+
+  // ---- helpers -----------------------------------------------------------
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const smooth = t => { t = clamp(t); return t * t * (3 - 2 * t); };
+  function bell(t, a, b, ramp) { return smooth((t - a) / ramp) * (1 - smooth((t - b) / ramp)); }
+  const pad = n => String(n).padStart(5, "0");
+  const cache = new Map();
+  function frameImg(shot, n) {
+    const key = shot + "/" + n;
+    let im = cache.get(key);
+    if (!im) {
+      im = new Image();
+      im.src = `${WORK}/shots/${shot}/${pad(n)}.png`;
+      im._p = im.decode().catch(() => null);
+      cache.set(key, im);
+      if (cache.size > 24) cache.delete(cache.keys().next().value);
+    }
+    return im;
+  }
+  const counts = {};
+  function lastFrame(shot) { return counts[shot] ?? 1e9; }
+
+  // ---- titles as DOM plates ------------------------------------------------
+  const fx = document.getElementById("fx");
+  const plates = TITLES.map(([text, cls, tin, tout, x, y, o]) => {
+    const e = document.createElement("div");
+    const hand = cls.includes("hand");
+    e.className = hand ? "hand" : "plate " + cls + " " + (o.cls || "");
+    e.textContent = text;
+    fx.appendChild(e);
+    return { e, tin, tout, x, y, rot: o.rot || 0, hand };
+  });
+  function placeTitles(t) {
+    for (const p of plates) {
+      const on = t >= p.tin && t < p.tout;
+      if (!on) { p.e.style.opacity = 0; continue; }
+      const w = p.e.offsetWidth, h = p.e.offsetHeight;
+      const k = (t - p.tin) * FPS; // frames since in
+      // slam: big and tilted, overshoot small, settle (6 frames); shadow slides out
+      let s = 1, r = p.rot, sh = 10;
+      if (k < 2) { s = 1.45 - 0.35 * (k / 2); r = p.rot - 6; sh = 0; }
+      else if (k < 4) { s = 0.94 + 0.03 * (k - 2); r = p.rot + 1.5; sh = 4 + 3 * (k - 2); }
+      else if (k < 6) { s = 1.0; r = p.rot; sh = 10; }
+      if (p.hand) { s = 0.9 + 0.1 * smooth(k / 5); sh = 0; }
+      // a slow drift while held, so plates breathe with the picture
+      const dy = -Math.min(8, (t - p.tin) * 6);
+      p.e.style.opacity = p.hand ? smooth(k / 4) : 1;
+      p.e.style.setProperty("--sx", sh + "px");
+      p.e.style.setProperty("--sy", sh + "px");
+      p.e.style.transform = `translate(${p.x - w / 2}px, ${p.y - h / 2 + dy}px) rotate(${r}deg) scale(${s})`;
+    }
+  }
+
+  // ---- picture -----------------------------------------------------------
+  const ctx = document.getElementById("a").getContext("2d");
+  const flash = document.getElementById("flash");
+  let pending = [];
+  function clipAt(t) { return EDIT.find(c => t >= c.at && t < c.end) || EDIT[EDIT.length - 1]; }
+  function draw(t) {
+    const c = clipAt(t);
+    const u = (t - c.at) / (c.end - c.at);
+    const srcT = c.src + (t - c.at) * (c.rate || 1);
+    const n = Math.min(lastFrame(c.shot), Math.max(0, Math.round(srcT * FPS)));
+    const im = frameImg(c.shot, n);
+    pending.push(im._p);
+    let z = c.zoom ? c.zoom(u, t) : 1;
+    let sx = 0, sy = 0;
+    for (const [at, len, amp] of c.shake || []) {
+      const k = (t - at) / len;
+      if (k >= 0 && k < 1) { const a = amp * (1 - k) * (1 - k); sx += Math.sin(t * 91) * a; sy += Math.cos(t * 73) * a; }
+    }
+    const [fx0, fy0] = c.focus || [W / 2, H / 2];
+    return () => {
+      ctx.save();
+      ctx.translate(fx0 + sx, fy0 + sy);
+      ctx.scale(z, z);
+      ctx.translate(-fx0, -fy0);
+      if (im.complete && im.naturalWidth) ctx.drawImage(im, 0, 0, W, H);
+      ctx.restore();
+      if (t < FADE_IN) { ctx.fillStyle = `rgba(0,0,0,${1 - smooth(t / FADE_IN)})`; ctx.fillRect(0, 0, W, H); }
+      let f = 0;
+      for (const [at, len] of FLASHES) { const k = (t - at) / len; if (k >= 0 && k < 1) f = Math.max(f, 0.85 * (1 - k)); }
+      flash.style.opacity = f;
+      placeTitles(t);
+    };
+  }
+  let paint = null;
+  function frame(t) { pending = []; paint = draw(t); }
+  window.__frameReady = async () => { await Promise.all(pending); if (paint) paint(); };
+  window.go = () => {
+    const t0 = performance.now();
+    const loop = () => { frame((performance.now() - t0) / 1000); requestAnimationFrame(loop); };
+    loop();
+  };
+  (async () => {
+    // How many frames each shot has (so a short take holds its last frame).
+    try { Object.assign(counts, await (await fetch(`${WORK}/shots/counts.json`)).json()); } catch (e) {}
+    await document.fonts.ready;
+    if (q.has("at")) { frame(Number(q.get("at"))); await window.__frameReady(); }
+    document.title = "ready";
+  })();
+</script>
+</body>
+</html>

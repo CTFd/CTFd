@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IGT CTF promo: world shots</title>
+<!--
+  The board's own 3D world (theme modules), built from the film server's data
+  (board.json from `film_server.py --export`), with a scripted camera per shot.
+  Captured by tools/capture.mjs, which starts the clock with an eval of go().
+
+    world.html?shot=hook&board=<file url of board.json>&w=1920&h=1080
+    &at=1.9   render the shot at that time and stop (a still, for framing)
+-->
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../../CTFd/themes/igt/node_modules/three/build/three.module.js",
+    "three/addons/": "../../../CTFd/themes/igt/node_modules/three/examples/jsm/"
+  }
+}
+</script>
+<style>
+  html, body { margin: 0; background: #164a70; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script type="module">
+  import { buildLayout } from "../../../CTFd/themes/igt/assets/js/map/layout.js";
+  import { World } from "../../../CTFd/themes/igt/assets/js/map/world3d.js";
+  import { restingView, boardView, easeInOut } from "../../../CTFd/themes/igt/assets/js/map/flight.js";
+
+  const q = new URLSearchParams(location.search);
+  const W = Number(q.get("w") || 1920);
+  const H = Number(q.get("h") || 1080);
+  const SHOT = q.get("shot") || "hook";
+  const board = await (await fetch(q.get("board"))).json();
+  const overrides = await (await fetch("../../../CTFd/themes/igt/static/map.json")).json().catch(() => ({}));
+
+  window.init = { userMode: "teams", teamId: board.me, userId: null };
+  const layout = buildLayout(board.challenges, overrides);
+  const canvas = document.getElementById("c");
+  canvas.style.width = W + "px";
+  canvas.style.height = H + "px";
+  const world = new World(canvas);
+  world.build(layout);
+  world.setSize(W, H, 1);
+  world.setLooks(new Map(Object.entries(board.keepers).map(([id, l]) => [Number(id), l])));
+  const bloods = new Map(board.firstbloods.map(b => [Number(b.challenge_id), b]));
+  const site = id => layout.sites.find(s => s.id === id);
+  const region = name => layout.regions.find(r => r.name === name);
+  const HERO = site(25); // Handshake Inlet: the first blood on camera
+  const setBloods = m => world.setSites(layout.sites, { bloods: m, me: board.me, dim: new Set() });
+  setBloods(bloods);
+
+  // ---- camera helpers ----
+  const TAN = deg => Math.tan((deg * Math.PI) / 360);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp01 = t => Math.min(1, Math.max(0, t));
+  const smooth = t => { t = clamp01(t); return t * t * (3 - 2 * t); };
+  const expoOut = t => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * clamp01(t)));
+  function mixView(a, b, e) {
+    return {
+      cx: lerp(a.cx, b.cx, e), cz: lerp(a.cz, b.cz, e),
+      scale: Math.exp(lerp(Math.log(a.scale), Math.log(b.scale), e)),
+      tilt: lerp(a.tilt, b.tilt, e), yaw: lerp(a.yaw, b.yaw, e),
+      tan: lerp(a.tan, b.tan, e), ox: lerp(a.ox || 0, b.ox || 0, e), oy: lerp(a.oy || 0, b.oy || 0, e),
+    };
+  }
+  const apply = v => world.setOrbit({ cx: v.cx, cz: v.cz, scale: v.scale, tilt: v.tilt, yaw: v.yaw,
+    fov: (Math.atan(v.tan) * 360) / Math.PI, ox: v.ox || 0, oy: v.oy || 0 }, W, H, 1);
+  // A full-frame resting view (the landing's, without the copy inset).
+  const rest = restingView(layout.bounds, W * 1.0, H);
+  const wide = { ...rest, ox: 0, oy: 30, scale: rest.scale * 0.78 };
+  const close = (s, scale, yaw, tilt = 0.42, fov = 34, oy = 300) => ({ cx: s.x, cz: s.y, scale, tilt, yaw, tan: TAN(fov), ox: 0, oy });
+
+  // ---- shots: cam(t) and timed events ----
+  const SHOTS = {
+    // 0–1.92 s: close on an empty flag, a keeper parachutes in and lands on the
+    // downbeat; then the camera rips up and back to the whole archipelago.
+    hook: {
+      len: 5.9,
+      setup() { const m = new Map(bloods); m.delete(25); setBloods(m); },
+      events: [
+        [0.38, () => { bloods.set(25, { account_id: board.me, name: "Lantern Crew", challenge_id: 25 }); setBloods(bloods); }],
+        [1.92, () => world.burst(HERO, 2)],
+      ],
+      cam(t) {
+        const a = close(HERO, 9.5 + t * 0.6, 0.45 - t * 0.05, 0.3);
+        if (t < 2.25) return a;
+        const e = expoOut((t - 2.25) / 1.6);
+        return mixView({ ...a, cx: a.cx, cz: a.cz }, wide, e);
+      },
+    },
+  };
+
+  // ---- more shots (each about one bar, 1.95 s, unless noted) ----
+  const R = r => r.R || r.reach || 150;
+  const isl = (r, scale, yaw, tilt, fov = 30, oy = 40, ox = 0) => ({ cx: r.x, cz: r.y, scale, tilt, yaw, tan: TAN(fov), ox, oy });
+  const bloodCount = r => layout.sites.filter(s => s.region === r && bloods.has(s.id)).length;
+  const byBloods = [...layout.regions].sort((a, b) => bloodCount(b) - bloodCount(a));
+  const lift = (r, k) => world.setFocus(r.x, r.y, R(r), 1.7, k);
+  const fitW = r => (W * 0.42) / R(r);
+
+  Object.assign(SHOTS, {
+    // Bar 21: low and close, sliding past an island full of keepers.
+    sweep: {
+      len: 2.2,
+      cam(t) {
+        const r = byBloods[0], e = smooth(t / 2.2);
+        return { ...isl(r, fitW(r) * 1.9, lerp(0.75, -0.15, e), 0.3, 30, 230), cx: r.x + lerp(-R(r) * 0.35, R(r) * 0.3, e) };
+      },
+    },
+    // Chorus 1: the whole board from above, pulling out as the flags wave.
+    board: {
+      len: 2.2,
+      cam(t) {
+        const b = boardView(layout.bounds, W, H);
+        const e = smooth(t / 2.2);
+        return { ...b, scale: b.scale * lerp(1.55, 1.0, e), tan: TAN(12), ox: b.ox * lerp(1.55, 1, e), oy: b.oy * lerp(1.55, 1, e) };
+      },
+    },
+    // Chorus 2: an island rises out of the sea while the camera swings round it.
+    lift: {
+      len: 2.2,
+      cam(t) {
+        const r = layout.regions.find(x => x.name === "Exploitation") || byBloods[1];
+        lift(r, smooth(t / 1.2));
+        const e = smooth(t / 2.2);
+        return isl(r, fitW(r) * 0.95, lerp(-0.75, 0.05, e), lerp(0.85, 0.62, e), 22, 70);
+      },
+    },
+    // Chorus 3: a dolly along the keepers on the busiest island.
+    keepers: {
+      len: 2.2,
+      cam(t) {
+        const r = byBloods[1] || byBloods[0], e = smooth(t / 2.2);
+        return { ...isl(r, fitW(r) * 2.6, lerp(-0.2, 0.25, e), 0.22, 30, 300), cx: r.x + lerp(R(r) * 0.3, -R(r) * 0.3, e), cz: r.y + R(r) * 0.15 };
+      },
+    },
+    // Chorus 4: a second first blood, wider, so the parachute reads against the sea.
+    drop2: {
+      len: 2.4,
+      setup() {
+        const r = layout.regions.find(x => x.name === "Web") || byBloods[2];
+        this.s = layout.sites.filter(s => s.region === r && bloods.has(s.id))[0] || layout.sites.find(s => s.region === r);
+        this.b = bloods.get(this.s.id) || { account_id: 1, name: "Salt & Signal", challenge_id: this.s.id };
+        const m = new Map(bloods); m.delete(this.s.id); setBloods(m);
+      },
+      events: [[0.05, function () { const m = new Map(bloods); m.set(SHOTS.drop2.s.id, SHOTS.drop2.b); setBloods(m); }],
+               [1.59, () => world.burst(SHOTS.drop2.s, 2)]],
+      cam(t) { return close(SHOTS.drop2.s, 5.2 + t * 0.5, 0.25 + t * 0.05, 0.34, 34, 250); },
+    },
+    // Chorus 6: from the waterline up to the whole archipelago, into the end card.
+    rise: {
+      len: 2.4,
+      cam(t) {
+        const r = byBloods[2] || byBloods[0];
+        const a = { ...isl(r, fitW(r) * 2.2, 0.5, 0.12, 34, 260) };
+        return mixView(a, wide, smooth(t / 2.4));
+      },
+    },
+    // Bars 22–23 (in place of the old gramophone break): the busiest island
+    // rises and the camera circles it low, building into the chorus.
+    orbit: {
+      len: 4.2,
+      cam(t) {
+        const r = byBloods[0];
+        lift(r, smooth(t / 1.4));
+        const e = smooth(t / 4.2);
+        return isl(r, fitW(r) * lerp(1.05, 1.45, e), lerp(-1.25, 0.55, e), lerp(0.62, 0.38, e), 26, lerp(60, 120, e));
+      },
+    },
+    // End card: the archipelago at rest, drifting.
+    end: {
+      len: 6.5,
+      cam(t) { return { ...wide, yaw: Math.sin(t * 0.12) * 0.08 - 0.04, tilt: wide.tilt + 0.02 * Math.sin(t * 0.2), scale: wide.scale * (1.02 + t * 0.004) }; },
+    },
+  });
+
+  const shot = SHOTS[SHOT];
+  if (shot.setup) shot.setup();
+  let t0 = null, last = 0, ev = 0;
+  const events = (shot.events || []).slice().sort((a, b) => a[0] - b[0]);
+  function frame(t, dt) {
+    while (ev < events.length && events[ev][0] <= t + 1e-6) events[ev++][1]();
+    apply(shot.cam(t));
+    world.render(t, dt, false);
+  }
+  window.go = () => {
+    t0 = performance.now();
+    const loop = () => {
+      const t = (performance.now() - t0) / 1000;
+      frame(t, Math.max(0.001, t - last));
+      last = t;
+      requestAnimationFrame(loop);
+    };
+    loop();
+  };
+  if (q.has("at")) {
+    const at = Number(q.get("at"));
+    for (let t = 0; t <= at + 1e-6; t += 1 / 30) { frame(t, 1 / 30); last = t; }
+  } else {
+    apply(shot.cam(0));
+    world.render(0, 1 / 30, false);
+  }
+  document.title = "ready";
+</script>
+</body>
+</html>
