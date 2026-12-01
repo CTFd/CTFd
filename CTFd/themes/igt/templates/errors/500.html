@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% from "errors/_off_map.html" import off_map %}
+
+{% block body_class %}page-error{% endblock %}
+
+{% block content %}
+  {{ off_map("500", _("Shipwrecked"), _("Something failed on the server. If it keeps happening, tell the organizers."), detail=error) }}
+{% endblock %}

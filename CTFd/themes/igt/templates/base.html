@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="{{ get_locale() or 'en' }}" data-bs-theme="light">
+<head>
+  <title>{{ title or Configs.ctf_name }}</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1f5f8b">
+  {% if get_config("ctf_small_icon") %}
+  <link rel="shortcut icon" href="{{ Configs.ctf_small_icon }}" type="image/x-icon">
+  {% else %}
+  <link rel="icon" href="{{ url_for('views.themes', path='img/favicon.ico') }}" sizes="any">
+  <link rel="icon" href="{{ url_for('views.themes', path='img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{{ url_for('views.themes', path='img/apple-touch-icon.png') }}">
+  {% endif %}
+
+  <meta property="og:title" content="{{ title or Configs.ctf_name }}">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="{{ url_for('views.themes', path='img/isles-og.jpg', _external=True) }}">
+  <meta name="twitter:card" content="summary_large_image">
+
+  {{ meta | safe }}
+
+  {% block stylesheets %}
+    {{ Assets.css("assets/scss/main.scss") }}
+  {% endblock %}
+
+  {{ Plugins.styles }}
+
+  <script type="text/javascript">
+      window.init = {
+          'urlRoot': "{{ request.script_root }}",
+          'csrfNonce': "{{ Session.nonce }}",
+          'userMode': "{{ Configs.user_mode }}",
+          'userId': {{ Session.id }},
+          'userName': {{ User.name | tojson }},
+          'userEmail': {{ User.email | tojson }},
+          'userVerified': {{ User.verified | tojson }},
+          'teamId': {{ Team.id | tojson }},
+          'teamName': {{ Team.name | tojson }},
+          'start': {{ Configs.start | tojson }},
+          'end': {{ Configs.end | tojson }},
+          'themeSettings': {{ Configs.theme_settings | tojson }},
+          'eventSounds': [
+            "{{ request.script_root }}/themes/igt/static/sounds/notification.webm",
+            "{{ request.script_root }}/themes/igt/static/sounds/notification.mp3",
+          ],
+      }
+      try {
+        if (localStorage.getItem("igt.calm") === "1") document.documentElement.dataset.calm = "1";
+      } catch (e) {}
+  </script>
+
+  {{ Configs.theme_header }}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<a class="skip-link" href="#main">{% trans %}Skip to content{% endtrans %}</a>
+{% include "components/navbar.html" %}
+
+<div class="blood-banner" x-data="FirstBloodBanner" x-show="current" x-cloak role="status" aria-live="polite">
+  <template x-if="current">
+    <div class="blood-inner" :key="current.challenge_id + '-' + current.account_id">
+      <template x-if="motion">
+        <video class="blood-anim" src="{{ url_for('views.themes', path='img/firstblood.webm') }}" autoplay muted playsinline aria-hidden="true"></video>
+      </template>
+      <template x-if="!motion">
+        <img class="blood-anim" src="{{ url_for('views.themes', path='img/firstblood-end.png') }}" alt="" aria-hidden="true">
+      </template>
+      <span class="blood-label">{% trans %}First blood{% endtrans %}</span>
+      <span class="blood-text">
+        <a :href="current.account_url" class="blood-team" x-text="current.name"></a>
+        <span x-text="mine() ? '{% trans %}(your team) planted the first flag on{% endtrans %}' : '{% trans %}planted the first flag on{% endtrans %}'"></span>
+        <span class="blood-chal" x-text="current.challenge || '{% trans %}an uncharted site{% endtrans %}'"></span>
+        <span class="blood-meta" x-show="current.category" x-text="`${current.category} · ${current.value} pts`"></span>
+      </span>
+      <button type="button" class="blood-close" @click="next()" aria-label="{% trans %}Dismiss{% endtrans %}">&times;</button>
+    </div>
+  </template>
+</div>
+
+<main role="main" id="main">
+  {% block content %}
+  {% endblock %}
+</main>
+
+{% include "components/snackbar.html" %}
+
+<footer class="footer">
+  <div class="container d-flex justify-content-between flex-wrap gap-2">
+    <span>{{ Configs.ctf_name }}</span>
+    <a href="https://ctfd.io">{% trans %}Powered by CTFd{% endtrans %}</a>
+  </div>
+</footer>
+
+{% include "components/notifications.html" %}
+
+{% block scripts %}
+  {{ Assets.js("assets/js/page.js") }}
+{% endblock %}
+
+{{ Plugins.scripts }}
+
+{{ Configs.theme_footer }}
+</body>
+</html>
