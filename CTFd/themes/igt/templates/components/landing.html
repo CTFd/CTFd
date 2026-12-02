@@ -19,7 +19,11 @@
     <p class="eyebrow">{% trans %}Capture the flag{% endtrans %} · {{ get_mode_as_word(plural=True, capitalize=True) }}</p>
     <h1 id="landing-title">{{ Configs.ctf_name }}</h1>
     <p class="landing-lede">
-      {% trans %}Every category is an island, every challenge a flag. Capture flags, clear the clouds, and race the other crews to first blood.{% endtrans %}
+      {% if Configs.user_mode == "users" %}
+        {% trans %}Every category is an island, every challenge a flag. Capture flags, clear the clouds, and race the other players to first blood.{% endtrans %}
+      {% else %}
+        {% trans %}Every category is an island, every challenge a flag. Capture flags, clear the clouds, and race the other crews to first blood.{% endtrans %}
+      {% endif %}
     </p>
 
     <div class="landing-clock" x-data="Clock" x-show="label" x-cloak :data-state="state" role="timer" aria-live="off">
