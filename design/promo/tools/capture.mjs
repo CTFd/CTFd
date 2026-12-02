@@ -225,7 +225,14 @@ for (let f = 0; f < FRAMES; f++) {
   if (fs.existsSync(name)) { skipped++; continue; }
   const { data } = await cdp("Page.captureScreenshot", A.jpeg ? { format: "jpeg", quality: +A.jpeg } : { format: "png" });
   fs.writeFileSync(name + ".tmp", Buffer.from(data, "base64"));
-  fs.renameSync(name + ".tmp", name);
+  // Windows: a virus scan or the indexer can hold a new file for a moment; retry.
+  for (let i = 0; ; i++) {
+    try { fs.renameSync(name + ".tmp", name); break; }
+    catch (e) {
+      if (!["EBUSY", "EPERM", "EACCES"].includes(e.code) || i >= 60) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+    }
+  }
   shot++;
   if (A.preview || f % 30 === 29 || f === FRAMES - 1) {
     const el = (Date.now() - tStart) / 1000;
