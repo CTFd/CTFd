@@ -5,11 +5,13 @@ so a second server with the stock config would share cached pages and settings
 with it. This one points the database and the cache into the work folder.
 
   python design/promo/tools/film_server.py --work "<work dir>" [--port 4001]
-  python design/promo/tools/film_server.py --work "<work dir>" --seed     # build film.db
+  python design/promo/tools/film_server.py --work "<work dir>" --seed [--mode users]  # build film.db
   python design/promo/tools/film_server.py --work "<work dir>" --reset    # retake the solve
 
 --seed copies CTFd/ctfd.db (dev data) to <work>/film.db and dresses it for
 camera: made-up crew and challenge names, keepers, a film player, a timeline.
+--mode users seeds the solo version instead: the CTF in users mode, every
+player with a made-up handle, keepers and first bloods per player.
 Nothing in CTFd/ctfd.db is changed. The film player's login is written to
 <work>/film-login.txt (a test account on a local server only).
 """
@@ -26,6 +28,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--work", required=True)
 ap.add_argument("--port", type=int, default=4001)
 ap.add_argument("--seed", action="store_true")
+ap.add_argument("--mode", choices=["teams", "users"], default="teams", help="with --seed: team or solo event")
 ap.add_argument("--export", action="store_true", help="write board.json for the 3D shot page")
 ap.add_argument("--reset", action="store_true", help="undo the on-camera solve, for a retake")
 args = ap.parse_args()
@@ -82,8 +85,13 @@ if args.export:
             "challenges": get("/api/v1/challenges")["data"],
             "firstbloods": get("/api/v1/igt/firstbloods")["data"],
             "keepers": get("/api/v1/igt/keepers")["data"],
-            "me": get("/api/v1/teams/me")["data"]["id"],
         }
+        with app.test_request_context():
+            from CTFd.utils import get_config
+
+            mode = get_config("user_mode") or "teams"
+        me = get(f"/api/v1/{mode}/me")["data"]
+        out.update(mode=mode, me=me["id"], me_name=me["name"])
     with open(os.path.join(WORK, "board.json"), "w") as f:
         json.dump(out, f)
     print("board.json:", len(out["challenges"]), "challenges,", len(out["firstbloods"]), "first bloods,", len(out["keepers"]), "keepers")
@@ -125,6 +133,14 @@ NAMES = {
     "Reversing": ["Clockwork Crab", "Locked Chest", "Driftwood Binary", "Gearbox Grotto", "Patch Notes", "Tide Engine", "Mute Bell"],
     "Scripting": ["Message Relay", "Tally Rocks", "Shell Script Shoal"],
 }
+# Solo version: made-up player handles (sea words + hacker words).
+HANDLES = [a + b for b, a in zip(
+    ["byte", "hex", "root", "shell", "ping", "stack", "null", "bit", "port", "knot", "loop", "fuzz"] * 8,
+    [x for x in ["salt", "tide", "kelp", "reef", "gull", "drift", "coral", "fog", "harbor", "anchor", "buoy", "wave"]
+     for _ in range(8)],
+)]
+HANDLES = list(dict.fromkeys(HANDLES))
+__import__("random").Random(7).shuffle(HANDLES)
 LOOKS = [
     dict(body="barrel", hat="straw", eyes="happy", extra="scarf", outfit="#ff3b4e", accent="#ffc93c", skin="#f5c9a2", wave=True),
     dict(body="bean", hat="crown", eyes="dots", extra="cape", outfit="#8c7bff", accent="#62d3d0", skin="#8a5235", wave=False),
@@ -160,38 +176,68 @@ with app.app_context():
     Flags.query.filter_by(challenge_id=hero.id).delete()
     db.session.add(Flags(challenge_id=hero.id, type="static", content=HERO_FLAG, data=""))
 
-    # Keepers: varied looks for the crews that hold first bloods.
     from sqlalchemy import text
 
     db.session.execute(text("DELETE FROM igt_keepers"))
-    teams = Teams.query.order_by(Teams.id).all()
-    for i, t in enumerate(teams[: len(LOOKS)]):
-        db.session.execute(
-            text("INSERT INTO igt_keepers (mode, account_id, look, updated_by, updated) "
-                 "VALUES ('teams', :a, :l, :u, :d)"),
-            dict(a=t.id, l=json.dumps(LOOKS[i], sort_keys=True), u=t.captain_id or 1, d=dt.datetime.utcnow()),
-        )
-
-    # The film player: captain of Lantern Crew.
-    crew = Teams.query.filter_by(name="Lantern Crew").first()
+    keep = lambda mode, a, look, by: db.session.execute(
+        text("INSERT INTO igt_keepers (mode, account_id, look, updated_by, updated) VALUES (:m, :a, :l, :u, :d)"),
+        dict(m=mode, a=a, l=json.dumps(look, sort_keys=True), u=by, d=dt.datetime.utcnow()),
+    )
     pw = secrets.token_urlsafe(12)
-    u = Users.query.filter_by(name="mira").first()
-    if u is None:
-        u = Users(name="mira", email="mira@film.test", password=pw, verified=True)
-        db.session.add(u)
-        db.session.flush()
+    SOLO = args.mode == "users"
+    if not SOLO:
+        # Keepers: varied looks for the crews that hold first bloods.
+        teams = Teams.query.order_by(Teams.id).all()
+        for i, t in enumerate(teams[: len(LOOKS)]):
+            keep("teams", t.id, LOOKS[i], t.captain_id or 1)
+        # The film player: captain of Lantern Crew.
+        crew = Teams.query.filter_by(name="Lantern Crew").first()
+        u = Users.query.filter_by(name="mira").first()
+        if u is None:
+            u = Users(name="mira", email="mira@film.test", password=pw, verified=True)
+            db.session.add(u)
+            db.session.flush()
+        else:
+            u.password = pw
+        u.team_id = crew.id
+        crew.captain_id = u.id
     else:
-        u.password = pw
-    u.team_id = crew.id
-    crew.captain_id = u.id
+        # Solo event: players score on their own. Every player gets a made-up
+        # handle; the film player is a mid-table player renamed "mira", so she
+        # already has a few flags of her own on the board.
+        set_config("user_mode", "users")
+        players = Users.query.filter(Users.type == "user").order_by(Users.id).all()
+        handles = iter(HANDLES)
+        for p in players:
+            p.name = next(handles)
+        solves = dict(db.session.query(Solves.user_id, db.func.count(Solves.id)).group_by(Solves.user_id).all())
+        ranked = sorted((p for p in players if solves.get(p.id)), key=lambda p: -solves[p.id])
+        u = ranked[min(5, len(ranked) - 1)]
+        u.name, u.email, u.password, u.verified = "mira", "mira@film.test", pw, True
+        db.session.flush()
+        # Keepers for the players holding first bloods (and mira): the house looks,
+        # recoloured so no two neighbours match.
+        first = {}
+        for s in Solves.query.order_by(Solves.date).all():
+            first.setdefault(s.challenge_id, s.user_id)
+        holders = list(dict.fromkeys([u.id] + list(first.values())))
+        for i, a in enumerate(holders):
+            look = dict(LOOKS[i % len(LOOKS)])
+            if i >= len(LOOKS):
+                o = LOOKS[(i * 4 + 1) % len(LOOKS)]
+                look.update(outfit=o["outfit"], accent=o["accent"], wave=not look["wave"])
+            keep("users", a, look, a)
     # Brackets: plain names on camera; the player must sit in one to play.
     from CTFd.models import Brackets
 
     for b, name in zip(Brackets.query.order_by(Brackets.id).all(), ["University", "Open", "Student", "Guest"]):
         b.name, b.description = name, ""
-    ub = Brackets.query.filter_by(type="users").order_by(Brackets.id).first()
-    if ub:
-        u.bracket_id = ub.id
+    ubs = Brackets.query.filter_by(type="users").order_by(Brackets.id).all()
+    if ubs:
+        u.bracket_id = ubs[0].id
+        if SOLO:  # every player sits in a players' bracket
+            for i, p in enumerate(Users.query.filter(Users.type == "user").order_by(Users.id)):
+                p.bracket_id = ubs[i % len(ubs)].id
     db.session.commit()
 
     # Timeline: running, with a little under five hours left on camera day.
@@ -203,5 +249,5 @@ with app.app_context():
     cache.clear()
 
     with open(os.path.join(WORK, "film-login.txt"), "w") as f:
-        f.write(f"name=mira\npassword={pw}\nteam=Lantern Crew\nhero={HERO_CHALLENGE} (id {hero.id})\nflag={HERO_FLAG}\nend={end}\n")
-    print("seeded", DB, "hero challenge id", hero.id, "team", crew.id)
+        f.write(f"name=mira\npassword={pw}\nmode={args.mode}\nhero={HERO_CHALLENGE} (id {hero.id})\nflag={HERO_FLAG}\nend={end}\n")
+    print("seeded", DB, "mode", args.mode, "hero challenge id", hero.id, "player", u.id)

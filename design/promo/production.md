@@ -98,6 +98,7 @@ In the promo, the gramophone plays the house record, and the **picture on the di
 - 2026-12-01: capture-tool lesson: when time freezes, pending animation frames must move onto the virtual queue. Dropping them silently stopped the board's render loop, which only re-arms itself from inside its own callback.
 
 - 2026-12-01: **cut v2 (user's change): the film opens on the gramophone, and the mid-film break is gone.** The tonearm parks, lifts, swings onto the record and lowers; the song starts from its first note at the needle drop (1.9 s), heard through the horn (mono, 380–3400 Hz, crackle), and a needle scratch turns it into the clean track on bar 3, where the hook's keeper lands. Bars 22–23 now hold an island orbit with "Ready. Set. Sail!" in place of "Music while you hack". Everything after the opening moved by 1.9 s (film time = song time + 1.9). The arm is animated in `gramo.html` (the stage's own arm only walks with the song), filmed from the arm's side because the horn hides the swing from the front.
+- 2026-12-02: **a solo cut for an individual event**, alongside the team cut (the format isn't decided). The film server seeds it with `--seed --mode users`: the CTF in users mode, every player under a made-up handle, first bloods and keepers per player, and "mira" as a mid-table player. Titles switch with `film.html?cut=solo` ("Dress your keeper", "Your flags. Your keeper.", "Capture the flag · solo", "Register to play"), and the keeper editor is filmed on the player page. Same edit and music timing as v2. Its frames live in the work folder's `solo/` subfolder (`PROMO_WORK`), so the team cut's files stay as they are. The site's landing copy now says "race the other players" in users mode (it said crews in both).
 - 2026-12-01: film the real site frame by frame from code (shot pages + a DevTools capture script), not by screen recording; OBS only as the fallback.
 - 2026-12-01: motion graphics follow the theme's look rules (plates, ink lines, hard shadows), so film and site look like one product.
 - 2026-12-01: no voice-over; on-screen text carries the message (noisy venue, muted phones).
@@ -117,11 +118,12 @@ In the promo, the gramophone plays the house record, and the **picture on the di
 3. Real takes: `bash design/promo/tools/real_takes.sh` (resets the on-camera solve itself).
 4. Sound: `blender -b --disable-autoexec -P design/promo/tools/mix.py -- music=<track> out=<work>/music/mix-v2.wav stems=<work>/music/stems-v2`.
 5. Picture + encode: `bash design/promo/tools/render_film.sh v2 <work>/music/mix-v2.wav 65.9`.
+6. Solo cut: same steps with `PROMO_WORK=<work>/solo CUT=solo`, the server seeded with `--seed --mode users` into `<work>/solo/server`, and `render_film.sh v2-solo <work>/music/mix-v2.wav 65.9` (same music).
 Framing stills: `bash design/promo/tools/stills.sh <shot> <dir> <t> ...`.
 
 ## Next
 
-1. Review cut v2 (private, music not cleared).
+1. Review cut v2 and the solo cut (private, music not cleared); pick one when the event format is set.
 2. End card: date, place and registration URL from the organisers.
 3. Public version: licensed or original music, then remix with `mix.py` (the effects stay).
 4. Vertical cut (1080×1920) and the 15 s teaser.

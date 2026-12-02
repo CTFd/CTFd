@@ -94,6 +94,9 @@
   const FLASHES = [[bar(3), 0.18], [bar(8), 0.12], [bar(15), 0.16], [bar(24), 0.22]];
 
   // ---- titles: [text, class, in, out, x, y, opts] (x, y = plate centre) ----
+  // ?cut=solo: the version for an individual event (no teams or captains on screen).
+  const SOLO = q.get("cut") === "solo";
+  const say = (team, solo) => (SOLO ? solo : team);
   const TITLES = [
     ["First blood.", "red", bar(3), bar(4) - 0.15, 960, 250, { rot: -3 }],
     ["IGT CTF", "huge sun", bar(4), bar(5), 960, 470, { rot: -2 }],
@@ -105,7 +108,7 @@
     ["is a flag.", "sun", bar(10, 2), bar(11), 900, 905, { rot: -1.5 }],
     ["Plant it first", "red", bar(16), bar(17) + BEAT * 2, 700, 900, { rot: -2 }],
     ["and your keeper holds it.", "", bar(17), bar(18), 900, 1005, { rot: 1, cls: "small" }],
-    ["Captains dress the keeper", "", bar(18, 1), bar(21), 960, 975, { rot: -1.5, cls: "small" }],
+    [say("Captains dress the keeper", "Dress your keeper"), "", bar(18, 1), bar(21), 960, 975, { rot: -1.5, cls: "small" }],
     ["Ready.", "", bar(23), bar(24), 560, 930, { rot: -3 }],
     ["Set.", "", bar(23, 1), bar(24), 930, 930, { rot: 2 }],
     ["Sail!", "sun", bar(23, 2), bar(24), 1300, 930, { rot: -2 }],
@@ -113,10 +116,10 @@
     ["Forensics · Reversing", "", bar(25), bar(26), 960, 930, { rot: 2 }],
     ["First bloods drop in", "red", bar(26), bar(27), 960, 930, { rot: -2 }],
     ["Live scoreboard", "ink", bar(27), bar(28), 960, 930, { rot: 1.5 }],
-    ["Your crew. Your keeper.", "", bar(28), bar(29), 960, 930, { rot: -1.5 }],
+    [say("Your crew. Your keeper.", "Your flags. Your keeper."), "", bar(28), bar(29), 960, 930, { rot: -1.5 }],
     ["IGT CTF", "huge sun", bar(30), FILM_END + 1, 960, 430, { rot: -2 }],
-    ["Capture the flag · teams", "", bar(30, 2), FILM_END + 1, 960, 640, { rot: 1.5, cls: "small" }],
-    ["Register your crew", "red", bar(31), FILM_END + 1, 960, 790, { rot: -1.5, cls: "small" }],
+    [say("Capture the flag · teams", "Capture the flag · solo"), "", bar(30, 2), FILM_END + 1, 960, 640, { rot: 1.5, cls: "small" }],
+    [say("Register your crew", "Register to play"), "red", bar(31), FILM_END + 1, 960, 790, { rot: -1.5, cls: "small" }],
     ["date & place coming soon", "hand", bar(31, 2), FILM_END + 1, 960, 905, {}],
   ];
 

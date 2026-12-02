@@ -109,3 +109,7 @@ Film time = song time + 1.9 s: the needle meets the record at 1.9 s and the song
 | 17.5–44.8 | 8–21 | as v1 (board take, sweep, solve, first blood, keeper editor, keepers) | as v1 | as v1 |
 | 44.8–48.7 | 22–23 | `orbit` (world): the busiest island rises, the camera circles it | Ready. · Set. · Sail! (on the beats of bar 23) | the song's pre-chorus, a riser into bar 24 |
 | 48.7–65.9 | 24–31 + tail | chorus montage and end card, as v1 | as v1 | full chorus; tape stop at 63.9, sea, gull, flag flap |
+
+## Solo cut (2026-12-02)
+
+The same edit for an individual event (`film.html?cut=solo`): players with handles instead of crews, the keeper editor on the player page, and these titles changed: "Captains dress the keeper" → **Dress your keeper**, "Your crew. Your keeper." → **Your flags. Your keeper.**, "Capture the flag · teams" → **Capture the flag · solo**, "Register your crew" → **Register to play**.

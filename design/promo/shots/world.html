@@ -38,7 +38,8 @@
   const board = await (await fetch(q.get("board"))).json();
   const overrides = await (await fetch("../../../CTFd/themes/igt/static/map.json")).json().catch(() => ({}));
 
-  window.init = { userMode: "teams", teamId: board.me, userId: null };
+  const SOLO = board.mode === "users";
+  window.init = SOLO ? { userMode: "users", teamId: null, userId: board.me } : { userMode: "teams", teamId: board.me, userId: null };
   const layout = buildLayout(board.challenges, overrides);
   const canvas = document.getElementById("c");
   canvas.style.width = W + "px";
@@ -83,7 +84,7 @@
       len: 5.9,
       setup() { const m = new Map(bloods); m.delete(25); setBloods(m); },
       events: [
-        [0.38, () => { bloods.set(25, { account_id: board.me, name: "Lantern Crew", challenge_id: 25 }); setBloods(bloods); }],
+        [0.38, () => { bloods.set(25, { account_id: board.me, name: board.me_name || "Lantern Crew", challenge_id: 25 }); setBloods(bloods); }],
         [1.92, () => world.burst(HERO, 2)],
       ],
       cam(t) {
@@ -145,7 +146,7 @@
       setup() {
         const r = layout.regions.find(x => x.name === "Web") || byBloods[2];
         this.s = layout.sites.filter(s => s.region === r && bloods.has(s.id))[0] || layout.sites.find(s => s.region === r);
-        this.b = bloods.get(this.s.id) || { account_id: 1, name: "Salt & Signal", challenge_id: this.s.id };
+        this.b = bloods.get(this.s.id) || { account_id: 1, name: SOLO ? "saltbyte" : "Salt & Signal", challenge_id: this.s.id };
         const m = new Map(bloods); m.delete(this.s.id); setBloods(m);
       },
       events: [[0.05, function () { const m = new Map(bloods); m.set(SHOTS.drop2.s.id, SHOTS.drop2.b); setBloods(m); }],
