@@ -1,0 +1,201 @@
+{
+  "assets/js/index.js": {
+    "file": "assets/index.21e87f4a.js",
+    "src": "assets/js/index.js",
+    "isEntry": true,
+    "dynamicImports": [
+      "assets/js/gramophone/stage.js"
+    ]
+  },
+  "assets/js/page.js": {
+    "file": "assets/page.c59fb80b.js",
+    "src": "assets/js/page.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/index.js"
+    ]
+  },
+  "assets/js/landing.js": {
+    "file": "assets/landing.1214cd21.js",
+    "src": "assets/js/landing.js",
+    "isEntry": true,
+    "imports": [
+      "_world3d.c7741744.js",
+      "_flight.d516a039.js",
+      "_three.3eedf0f3.js"
+    ]
+  },
+  "assets/js/setup.js": {
+    "file": "assets/setup.bc1750d0.js",
+    "src": "assets/js/setup.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/index.js"
+    ]
+  },
+  "assets/js/settings.js": {
+    "file": "assets/settings.7c2368c1.js",
+    "src": "assets/js/settings.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/index.js",
+      "_clipboard.1d143d1e.js"
+    ]
+  },
+  "assets/js/challenges.js": {
+    "file": "assets/challenges.8ca1cc03.js",
+    "src": "assets/js/challenges.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/index.js",
+      "_world3d.c7741744.js",
+      "_flight.d516a039.js",
+      "_three.3eedf0f3.js"
+    ]
+  },
+  "assets/js/scoreboard.js": {
+    "file": "assets/scoreboard.a92de644.js",
+    "src": "assets/js/scoreboard.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/index.js",
+      "_index.21a0e606.js",
+      "_echarts.7a5d4174.js"
+    ]
+  },
+  "assets/js/notifications.js": {
+    "file": "assets/notifications.d3a7437f.js",
+    "src": "assets/js/notifications.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/index.js"
+    ]
+  },
+  "assets/js/teams/public.js": {
+    "file": "assets/teams_public.e1a2d251.js",
+    "src": "assets/js/teams/public.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/index.js",
+      "_userscore.31831118.js",
+      "_index.21a0e606.js",
+      "_world3d.c7741744.js",
+      "_three.3eedf0f3.js",
+      "_echarts.7a5d4174.js"
+    ]
+  },
+  "assets/js/teams/private.js": {
+    "file": "assets/teams_private.7194344a.js",
+    "src": "assets/js/teams/private.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/index.js",
+      "_userscore.31831118.js",
+      "_clipboard.1d143d1e.js",
+      "_index.21a0e606.js",
+      "_world3d.c7741744.js",
+      "_three.3eedf0f3.js",
+      "_echarts.7a5d4174.js"
+    ]
+  },
+  "assets/js/teams/list.js": {
+    "file": "assets/teams_list.e55cc6ac.js",
+    "src": "assets/js/teams/list.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/index.js"
+    ]
+  },
+  "assets/js/users/public.js": {
+    "file": "assets/users_public.041aedb3.js",
+    "src": "assets/js/users/public.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/index.js",
+      "_userscore.31831118.js",
+      "_index.21a0e606.js",
+      "_world3d.c7741744.js",
+      "_three.3eedf0f3.js",
+      "_echarts.7a5d4174.js"
+    ]
+  },
+  "assets/js/users/private.js": {
+    "file": "assets/users_private.18f8d4a6.js",
+    "src": "assets/js/users/private.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/index.js",
+      "_userscore.31831118.js",
+      "_index.21a0e606.js",
+      "_world3d.c7741744.js",
+      "_three.3eedf0f3.js",
+      "_echarts.7a5d4174.js"
+    ]
+  },
+  "assets/js/users/list.js": {
+    "file": "assets/users_list.5b0e6edf.js",
+    "src": "assets/js/users/list.js",
+    "isEntry": true,
+    "imports": [
+      "assets/js/index.js"
+    ]
+  },
+  "assets/js/color_mode_switcher.js": {
+    "file": "assets/color_mode_switcher.ef7861d7.js",
+    "src": "assets/js/color_mode_switcher.js",
+    "isEntry": true
+  },
+  "_echarts.7a5d4174.js": {
+    "file": "assets/echarts.7a5d4174.js"
+  },
+  "_three.3eedf0f3.js": {
+    "file": "assets/three.3eedf0f3.js"
+  },
+  "_world3d.c7741744.js": {
+    "file": "assets/world3d.c7741744.js",
+    "imports": [
+      "_three.3eedf0f3.js"
+    ]
+  },
+  "_flight.d516a039.js": {
+    "file": "assets/flight.d516a039.js",
+    "imports": [
+      "_world3d.c7741744.js"
+    ]
+  },
+  "_clipboard.1d143d1e.js": {
+    "file": "assets/clipboard.1d143d1e.js",
+    "imports": [
+      "assets/js/index.js"
+    ]
+  },
+  "_index.21a0e606.js": {
+    "file": "assets/index.21a0e606.js",
+    "imports": [
+      "_echarts.7a5d4174.js"
+    ]
+  },
+  "_userscore.31831118.js": {
+    "file": "assets/userscore.31831118.js",
+    "imports": [
+      "_world3d.c7741744.js",
+      "_three.3eedf0f3.js",
+      "_index.21a0e606.js",
+      "assets/js/index.js"
+    ]
+  },
+  "assets/js/gramophone/stage.js": {
+    "file": "assets/stage.ce84224f.js",
+    "src": "assets/js/gramophone/stage.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "_three.3eedf0f3.js",
+      "_world3d.c7741744.js"
+    ]
+  },
+  "assets/scss/main.scss": {
+    "file": "assets/main.176e3988.css",
+    "src": "assets/scss/main.scss",
+    "isEntry": true
+  }
+}

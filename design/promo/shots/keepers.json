@@ -1,0 +1,161 @@
+[
+ {
+  "t": 0,
+  "do": "scroll",
+  "to": ".keeper-card",
+  "top": 90
+ },
+ {
+  "t": 0,
+  "do": "cursor",
+  "show": true,
+  "at": [
+   1300,
+   700
+  ]
+ },
+ {
+  "t": -0.18,
+  "do": "move",
+  "to": {
+   "sel": ".kc-options [aria-label='Crown']"
+  },
+  "dur": 0.28
+ },
+ {
+  "t": 0.12,
+  "do": "click"
+ },
+ {
+  "t": 0.308,
+  "do": "move",
+  "to": {
+   "sel": ".kc-options [aria-label='Goggles']"
+  },
+  "dur": 0.28
+ },
+ {
+  "t": 0.608,
+  "do": "click"
+ },
+ {
+  "t": 0.796,
+  "do": "move",
+  "to": {
+   "sel": ".kc-options [aria-label='Violet']"
+  },
+  "dur": 0.28
+ },
+ {
+  "t": 1.096,
+  "do": "click"
+ },
+ {
+  "t": 1.283,
+  "do": "move",
+  "to": {
+   "sel": ".kc-options [aria-label='Round']"
+  },
+  "dur": 0.28
+ },
+ {
+  "t": 1.583,
+  "do": "click"
+ },
+ {
+  "t": 1.771,
+  "do": "move",
+  "to": {
+   "sel": ".kc-options [aria-label='Straw hat']"
+  },
+  "dur": 0.28
+ },
+ {
+  "t": 2.071,
+  "do": "click"
+ },
+ {
+  "t": 2.259,
+  "do": "move",
+  "to": {
+   "sel": ".kc-options [aria-label='Cape']"
+  },
+  "dur": 0.28
+ },
+ {
+  "t": 2.559,
+  "do": "click"
+ },
+ {
+  "t": 2.747,
+  "do": "move",
+  "to": {
+   "sel": ".kc-options [aria-label='Sun']"
+  },
+  "dur": 0.28
+ },
+ {
+  "t": 3.047,
+  "do": "click"
+ },
+ {
+  "t": 3.235,
+  "do": "move",
+  "to": {
+   "sel": ".kc-options [aria-label='Happy']"
+  },
+  "dur": 0.28
+ },
+ {
+  "t": 3.535,
+  "do": "click"
+ },
+ {
+  "t": 3.722,
+  "do": "move",
+  "to": {
+   "sel": ".kc-options [aria-label='Mint']"
+  },
+  "dur": 0.28
+ },
+ {
+  "t": 4.022,
+  "do": "click"
+ },
+ {
+  "t": 4.21,
+  "do": "move",
+  "to": {
+   "sel": ".kc-options [aria-label='Horns']"
+  },
+  "dur": 0.28
+ },
+ {
+  "t": 4.51,
+  "do": "click"
+ },
+ {
+  "t": 4.698,
+  "do": "move",
+  "to": {
+   "sel": ".kc-options [aria-label='Pink']"
+  },
+  "dur": 0.28
+ },
+ {
+  "t": 4.998,
+  "do": "click"
+ },
+ {
+  "t": 5.186,
+  "do": "move",
+  "to": {
+   "sel": ".kc-options [aria-label='Waving']"
+  },
+  "dur": 0.28
+ },
+ {
+  "t": 5.486,
+  "do": "click"
+ }
+]

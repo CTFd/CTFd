@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block body_class %}page-auth{% endblock %}
+
+{% block content %}
+  <div class="station">
+    <svg class="station-mark" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="10.25"/>
+      <path d="M12 3.2 14.1 12 12 20.8 9.9 12Z" class="needle"/>
+      <path d="M3.2 12H6M18 12h2.8M12 1v2.2M12 20.8V23"/>
+    </svg>
+    <p class="eyebrow">{{ Configs.ctf_name }} · {% trans %}Harbour{% endtrans %}</p>
+    <h1>{% trans %}Log in{% endtrans %}</h1>
+    <p class="station-sub">{% trans %}Pick up where your team left the map.{% endtrans %}</p>
+
+    {% include "components/errors.html" %}
+
+    {% if integrations.mlc() %}
+      <a class="btn btn-outline-secondary w-100" href="{{ url_for('auth.oauth_login') }}">
+        Login with Major League Cyber
+      </a>
+      <hr>
+    {% endif %}
+
+    {% with form = Forms.auth.LoginForm() %}
+      <form method="post" accept-charset="utf-8">
+        <div class="mb-3">
+          {{ form.name.label(class="form-label") }}
+          {{ form.name(class="form-control", value=name, autocomplete="username email", autofocus=True) }}
+        </div>
+
+        <div class="mb-3">
+          {{ form.password.label(class="form-label") }}
+          {{ form.password(class="form-control", value=password, autocomplete="current-password") }}
+        </div>
+
+        {{ form.submit(class="btn btn-primary mt-2", value=_("Log in")) }}
+        {{ form.nonce() }}
+      </form>
+    {% endwith %}
+
+    <div class="station-foot">
+      <a href="{{ url_for('auth.reset_password') }}">{% trans %}Forgot your password?{% endtrans %}</a>
+      {% if registration_visible() %}
+        <a href="{{ url_for('auth.register') }}">{% trans %}Register a team member{% endtrans %}</a>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

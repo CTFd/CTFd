@@ -1,0 +1,426 @@
+[x-cloak] {
+  display: none !important;
+}
+
+// Over the world the bar gets a little shade so the plates read on any island.
+.page-map .topbar {
+  background: linear-gradient(180deg, rgba(14, 42, 68, 0.5), rgba(14, 42, 68, 0));
+}
+
+// The top bar is a HUD: separate plates floating over the world (or over the
+// sea band on other pages). The bar itself lets clicks through to the map.
+
+.topbar {
+  height: var(--nav-h);
+  padding: 0;
+  background: none;
+  z-index: 1040;
+  pointer-events: none;
+
+  .topbar-inner {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    padding: 0 1.25rem;
+    gap: 1rem;
+
+    > * {
+      pointer-events: auto;
+    }
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: var(--ink);
+    flex-shrink: 0;
+    background: var(--sun);
+    border: var(--line);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 0.3rem 0.85rem 0.3rem 0.55rem;
+    transform: rotate(-3deg);
+    transition: transform var(--t-mid) var(--spring);
+
+    &:hover {
+      color: var(--ink);
+      transform: rotate(-1deg) scale(1.04);
+
+      .needle {
+        transform: rotate(25deg);
+      }
+    }
+  }
+
+  .brand-logo {
+    height: 28px;
+    width: auto;
+  }
+
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+
+    .paper {
+      fill: var(--ink);
+    }
+
+    .needle {
+      fill: var(--blood);
+      transform-origin: 32px 32px;
+      transition: transform var(--t-mid) var(--spring);
+    }
+  }
+
+  .brand-name {
+    font-family: var(--display);
+    font-size: 1.55rem;
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+  }
+
+  .navbar-collapse {
+    align-items: center;
+    gap: 1rem;
+    pointer-events: none;
+
+    > * {
+      pointer-events: auto;
+    }
+  }
+
+  .topbar-links,
+  .topbar-account {
+    background: var(--cream);
+    border: var(--line);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: 0.25rem;
+    gap: 0.15rem;
+    align-items: center;
+  }
+
+  .topbar-account {
+    margin-left: auto;
+  }
+
+  .nav-link {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 1.08rem;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+    padding: 0.28rem 0.75rem !important;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    white-space: nowrap;
+    transition: background var(--t-fast), color var(--t-fast);
+
+    &:hover,
+    &:focus-visible {
+      color: var(--ink);
+      background: var(--cream-2);
+    }
+
+    &.active {
+      color: var(--sun);
+      background: var(--ink);
+    }
+  }
+
+  .topbar-cta {
+    background: var(--sun) !important;
+    color: var(--ink) !important;
+    border: var(--line-thin) !important;
+
+    &:hover {
+      background: #ffd35c !important;
+    }
+  }
+
+  .topbar-user {
+    max-width: 16ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .topbar-lang {
+    font-family: var(--display) !important;
+    font-size: 0.95rem;
+    letter-spacing: 0.06em;
+  }
+
+  .dropdown-toggle::after {
+    border-top-width: 0.3em;
+    border-right-width: 0.3em;
+    border-left-width: 0.3em;
+    vertical-align: 0.12em;
+    margin-left: 0.35em;
+  }
+
+  .topbar-calm {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+
+    .calm-box {
+      width: 14px;
+      height: 14px;
+      border: var(--line-thin);
+      border-radius: 4px;
+      background: var(--paper);
+    }
+
+    &[aria-pressed="true"] .calm-box {
+      background: var(--lagoon);
+    }
+  }
+
+  .topbar-toggle {
+    margin-left: auto;
+    border: var(--line);
+    border-radius: 12px;
+    background: var(--cream);
+    box-shadow: var(--shadow-sm);
+    width: 46px;
+    height: 42px;
+    padding: 0;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    align-items: center;
+
+    span {
+      display: block;
+      width: 18px;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--ink);
+    }
+  }
+}
+
+.topbar-clock {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.2rem 0.9rem 0.2rem 0.7rem;
+  background: var(--cream);
+  border: var(--line);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+  margin: 0 auto;
+
+  .clock-prefix {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+
+  .clock-time {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 1.45rem;
+    line-height: 1.1;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .clock-dot {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    border: var(--line-thin);
+    background: var(--ink-3);
+  }
+
+  &[data-state="live"] .clock-dot {
+    background: var(--blood);
+    animation: clock-pulse 1.6s ease-in-out infinite;
+  }
+
+  &[data-state="before"] .clock-dot {
+    background: var(--lagoon);
+  }
+}
+
+@keyframes clock-pulse {
+  50% {
+    transform: scale(0.7);
+  }
+}
+
+@media (max-width: 1199.98px) {
+  .topbar .brand-name {
+    font-size: 1.25rem;
+  }
+
+  .topbar .nav-link {
+    font-size: 1rem;
+    padding: 0.25rem 0.55rem !important;
+  }
+
+  .topbar-clock .clock-prefix {
+    display: none;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .topbar {
+    .topbar-toggle {
+      display: flex;
+    }
+
+    .navbar-collapse {
+      position: absolute;
+      top: calc(var(--nav-h) - 6px);
+      left: 0.75rem;
+      right: 0.75rem;
+      padding: 0.9rem;
+      background: var(--cream);
+      border: var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow-lg);
+      align-items: stretch;
+      pointer-events: auto;
+    }
+
+    .topbar-links,
+    .topbar-account {
+      border: 0;
+      box-shadow: none;
+      background: none;
+      padding: 0;
+      margin-left: 0;
+      align-items: stretch;
+    }
+
+    .topbar-clock {
+      margin: 0.75rem 0;
+      align-self: flex-start;
+    }
+  }
+}
+
+// ---------- first blood toast ----------
+
+.blood-banner {
+  position: fixed;
+  top: calc(var(--nav-h) + 0.4rem);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1039;
+  width: min(760px, calc(100vw - 1.5rem));
+  pointer-events: none;
+}
+
+.blood-inner {
+  pointer-events: auto;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.6rem 0.9rem 0.6rem 0.7rem;
+  background: var(--blood);
+  color: var(--paper);
+  border: var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+  transform: rotate(-1.2deg);
+  animation: blood-in 520ms var(--spring) both;
+}
+
+.blood-mark {
+  width: 12px;
+  height: 16px;
+  background: var(--blood);
+  border: 2px solid var(--ink);
+  clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%);
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.blood-anim {
+  width: 58px;
+  height: 58px;
+  margin: -0.5rem -0.2rem;
+  flex-shrink: 0;
+}
+
+.blood-label {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 1.6rem;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--sun);
+  -webkit-text-stroke: 1px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 2px 2px 0 var(--ink);
+}
+
+.blood-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem;
+  font-size: 1rem;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.blood-team,
+.blood-chal {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 1.2rem;
+  color: var(--paper);
+}
+
+.blood-team:hover {
+  color: var(--sun);
+}
+
+.blood-meta {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 0 0.45rem;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.blood-close {
+  margin-left: auto;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: var(--line-thin);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 1.3rem;
+  line-height: 1;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+@keyframes blood-in {
+  from {
+    transform: translateY(-40px) rotate(-6deg) scale(0.7);
+    opacity: 0;
+  }
+}

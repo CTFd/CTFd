@@ -1,0 +1,8 @@
+[
+  { "t": 0.0, "do": "cursor", "show": false, "at": [1500, 640] },
+  { "t": 4.6, "do": "cursor", "show": true, "at": [1500, 640] },
+  { "t": 4.7, "do": "move", "to": "[data-swoop]", "dur": 1.1 },
+  { "t": 6.76, "do": "click" },
+  { "t": 6.77, "do": "speed", "v": 0.5 },
+  { "t": 6.9, "do": "cursor", "show": false }
+]
