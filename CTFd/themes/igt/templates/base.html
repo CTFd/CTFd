@@ -68,7 +68,11 @@
       <span class="blood-label">{% trans %}First blood{% endtrans %}</span>
       <span class="blood-text">
         <a :href="current.account_url" class="blood-team" x-text="current.name"></a>
+        {% if Configs.user_mode == "users" %}
+        <span x-text="mine() ? '{% trans %}(you) planted the first flag on{% endtrans %}' : '{% trans %}planted the first flag on{% endtrans %}'"></span>
+        {% else %}
         <span x-text="mine() ? '{% trans %}(your team) planted the first flag on{% endtrans %}' : '{% trans %}planted the first flag on{% endtrans %}'"></span>
+        {% endif %}
         <span class="blood-chal" x-text="current.challenge || '{% trans %}an uncharted site{% endtrans %}'"></span>
         <span class="blood-meta" x-show="current.category" x-text="`${current.category} · ${current.value} pts`"></span>
       </span>
