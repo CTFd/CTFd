@@ -1,11 +1,11 @@
 {
   "assets/js/index.js": {
-    "file": "assets/index.0eace8c9.js",
+    "file": "assets/index.939107ab.js",
     "src": "assets/js/index.js",
     "isEntry": true
   },
   "assets/js/page.js": {
-    "file": "assets/page.b92f623d.js",
+    "file": "assets/page.21c29650.js",
     "src": "assets/js/page.js",
     "isEntry": true,
     "imports": [
@@ -13,7 +13,7 @@
     ]
   },
   "assets/js/setup.js": {
-    "file": "assets/setup.12e150b6.js",
+    "file": "assets/setup.2c1b65e6.js",
     "src": "assets/js/setup.js",
     "isEntry": true,
     "imports": [
@@ -21,16 +21,16 @@
     ]
   },
   "assets/js/settings.js": {
-    "file": "assets/settings.1629a660.js",
+    "file": "assets/settings.700b442b.js",
     "src": "assets/js/settings.js",
     "isEntry": true,
     "imports": [
       "assets/js/index.js",
-      "_clipboard.3674ce46.js"
+      "_clipboard.1d5473ef.js"
     ]
   },
   "assets/js/challenges.js": {
-    "file": "assets/challenges.19a4a00b.js",
+    "file": "assets/challenges.e9648f5b.js",
     "src": "assets/js/challenges.js",
     "isEntry": true,
     "imports": [
@@ -38,7 +38,7 @@
     ]
   },
   "assets/js/scoreboard.js": {
-    "file": "assets/scoreboard.8dc621b5.js",
+    "file": "assets/scoreboard.fb302fd9.js",
     "src": "assets/js/scoreboard.js",
     "isEntry": true,
     "imports": [
@@ -48,7 +48,7 @@
     ]
   },
   "assets/js/notifications.js": {
-    "file": "assets/notifications.c1915624.js",
+    "file": "assets/notifications.8d2b8ca5.js",
     "src": "assets/js/notifications.js",
     "isEntry": true,
     "imports": [
@@ -56,30 +56,30 @@
     ]
   },
   "assets/js/teams/public.js": {
-    "file": "assets/teams_public.f0188e3c.js",
+    "file": "assets/teams_public.883e8bde.js",
     "src": "assets/js/teams/public.js",
     "isEntry": true,
     "imports": [
       "assets/js/index.js",
-      "_userscore.e279facc.js",
+      "_userscore.d42eef49.js",
       "_index.1cf73b05.js",
       "_echarts.128204f2.js"
     ]
   },
   "assets/js/teams/private.js": {
-    "file": "assets/teams_private.eedbf9ca.js",
+    "file": "assets/teams_private.c60b921a.js",
     "src": "assets/js/teams/private.js",
     "isEntry": true,
     "imports": [
       "assets/js/index.js",
-      "_clipboard.3674ce46.js",
-      "_userscore.e279facc.js",
+      "_clipboard.1d5473ef.js",
+      "_userscore.d42eef49.js",
       "_index.1cf73b05.js",
       "_echarts.128204f2.js"
     ]
   },
   "assets/js/teams/list.js": {
-    "file": "assets/teams_list.c789059e.js",
+    "file": "assets/teams_list.abc72c8f.js",
     "src": "assets/js/teams/list.js",
     "isEntry": true,
     "imports": [
@@ -87,29 +87,29 @@
     ]
   },
   "assets/js/users/public.js": {
-    "file": "assets/users_public.3269228d.js",
+    "file": "assets/users_public.96842807.js",
     "src": "assets/js/users/public.js",
     "isEntry": true,
     "imports": [
       "assets/js/index.js",
-      "_userscore.e279facc.js",
+      "_userscore.d42eef49.js",
       "_index.1cf73b05.js",
       "_echarts.128204f2.js"
     ]
   },
   "assets/js/users/private.js": {
-    "file": "assets/users_private.0ea2414e.js",
+    "file": "assets/users_private.1c33f85f.js",
     "src": "assets/js/users/private.js",
     "isEntry": true,
     "imports": [
       "assets/js/index.js",
-      "_userscore.e279facc.js",
+      "_userscore.d42eef49.js",
       "_index.1cf73b05.js",
       "_echarts.128204f2.js"
     ]
   },
   "assets/js/users/list.js": {
-    "file": "assets/users_list.91188339.js",
+    "file": "assets/users_list.682f09fe.js",
     "src": "assets/js/users/list.js",
     "isEntry": true,
     "imports": [
@@ -124,8 +124,8 @@
   "_echarts.128204f2.js": {
     "file": "assets/echarts.128204f2.js"
   },
-  "_clipboard.3674ce46.js": {
-    "file": "assets/clipboard.3674ce46.js",
+  "_clipboard.1d5473ef.js": {
+    "file": "assets/clipboard.1d5473ef.js",
     "imports": [
       "assets/js/index.js"
     ]
@@ -136,8 +136,8 @@
       "_echarts.128204f2.js"
     ]
   },
-  "_userscore.e279facc.js": {
-    "file": "assets/userscore.e279facc.js",
+  "_userscore.d42eef49.js": {
+    "file": "assets/userscore.d42eef49.js",
     "imports": [
       "assets/js/index.js",
       "_index.1cf73b05.js"
