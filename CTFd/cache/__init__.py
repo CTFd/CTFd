@@ -2,7 +2,7 @@ from functools import lru_cache, wraps
 from hashlib import md5
 from time import monotonic_ns
 
-from flask import current_app, request
+from flask import current_app, has_request_context, request
 from flask_caching import Cache, make_template_fragment_key
 
 
@@ -124,10 +124,12 @@ def calculate_param_hash(params, allowed_params=None):
 
 
 def clear_config():
-    from CTFd.utils import _get_config, get_app_config
+    from CTFd.utils import REQUEST_CONFIGS, _get_config, get_app_config
 
     cache.delete_memoized(_get_config)
     cache.delete_memoized(get_app_config)
+    if has_request_context():
+        request.environ.pop(REQUEST_CONFIGS, None)
 
 
 def clear_standings():
