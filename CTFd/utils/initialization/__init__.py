@@ -7,11 +7,11 @@ from flask import abort, redirect, render_template, request, session, url_for
 from sqlalchemy.exc import IntegrityError, InvalidRequestError
 from werkzeug.middleware.dispatcher import DispatcherMiddleware
 
-from CTFd.cache import clear_user_recent_ips
+from CTFd.cache import clear_user_recent_ips, clear_user_recent_tracking
 from CTFd.exceptions import UserNotFoundException, UserTokenExpiredException
 from CTFd.exceptions.email import UserResetPasswordTokenInvalidException
 from CTFd.models import Tracking, db
-from CTFd.utils import config, get_app_config, get_config, import_in_progress, markdown
+from CTFd.utils import get_app_config, get_config, import_in_progress, markdown
 from CTFd.utils.config import (
     can_send_mail,
     ctf_logo,
@@ -43,9 +43,10 @@ from CTFd.utils.user import (
     authed,
     get_current_team_attrs,
     get_current_user_attrs,
-    get_current_user_recent_ips,
+    get_current_user_recent_tracking,
     get_ip,
     get_locale,
+    get_user_agent,
     is_admin,
 )
 
@@ -69,6 +70,7 @@ def init_template_globals(app):
     from CTFd.constants import JINJA_ENUMS  # noqa: I001
     from CTFd.constants.assets import Assets
     from CTFd.constants.config import Configs
+    from CTFd.constants.git import Git
     from CTFd.constants.languages import Languages
     from CTFd.constants.plugins import Plugins
     from CTFd.constants.sessions import Session
@@ -85,7 +87,7 @@ def init_template_globals(app):
     from CTFd.utils.countries import get_countries, lookup_country_code
     from CTFd.utils.countries.geoip import lookup_ip_address, lookup_ip_address_city
 
-    app.jinja_env.globals.update(config=config)
+    app.jinja_env.globals.pop("config", None)
     app.jinja_env.globals.update(get_pages=get_pages)
     app.jinja_env.globals.update(can_send_mail=can_send_mail)
     app.jinja_env.globals.update(get_ctf_name=ctf_name)
@@ -119,6 +121,8 @@ def init_template_globals(app):
     app.jinja_env.globals.update(get_current_team_attrs=get_current_team_attrs)
     app.jinja_env.globals.update(get_ip=get_ip)
     app.jinja_env.globals.update(get_locale=get_locale)
+    # TODO: CTFd 4.0 utcnow is deprecated and we should either update this to return TZ aware or rename entirely
+    app.jinja_env.globals.update(utcnow=datetime.datetime.utcnow)
     app.jinja_env.globals.update(Assets=Assets)
     app.jinja_env.globals.update(Configs=Configs)
     app.jinja_env.globals.update(Plugins=Plugins)
@@ -128,6 +132,7 @@ def init_template_globals(app):
     app.jinja_env.globals.update(User=User)
     app.jinja_env.globals.update(Team=Team)
     app.jinja_env.globals.update(Languages=Languages)
+    app.jinja_env.globals.update(Git=Git)
 
     # Add in JinjaEnums
     # The reason this exists is that on double import, JinjaEnums are not reinitialized
@@ -229,6 +234,11 @@ def init_request_processors(app):
             if request.endpoint in (
                 "views.setup",
                 "views.integrations",
+                "views.git.repository",
+                "views.git.device",
+                "views.git.device_token",
+                "views.git.token",
+                "views.git.repositories",
                 "views.themes",
                 "views.themes_beta",
                 "views.files",
@@ -251,24 +261,36 @@ def init_request_processors(app):
                 return "Import currently in progress", 403
 
         if authed():
-            user_ips = get_current_user_recent_ips()
+            user_tracking = get_current_user_recent_tracking()
             ip = get_ip()
+            user_agent = get_user_agent()
 
             track = None
-            if ip not in user_ips or request.method in (
+            if (ip, user_agent) not in user_tracking or request.method in (
                 "POST",
                 "PATCH",
                 "PUT",
                 "DELETE",
             ):
-                track = Tracking.query.filter_by(
-                    ip=get_ip(), user_id=session["id"]
-                ).first()
+                # Some database collations (e.g. MySQL's utf8mb4_unicode_ci) match user agents
+                # differing in case/accents/trailing spaces so pick the exact match in Python
+                # to stay consistent with the recent tracking cache
+                tracks = Tracking.query.filter_by(
+                    type=None,
+                    ip=ip,
+                    user_agent=user_agent,
+                    user_id=session["id"],
+                ).all()
+                track = next((t for t in tracks if t.user_agent == user_agent), None)
 
                 if track:
                     track.date = datetime.datetime.utcnow()
                 else:
-                    track = Tracking(ip=get_ip(), user_id=session["id"])
+                    track = Tracking(
+                        ip=ip,
+                        user_agent=user_agent,
+                        user_id=session["id"],
+                    )
                     db.session.add(track)
 
             if track:
@@ -280,6 +302,7 @@ def init_request_processors(app):
                     logout_user()
                 else:
                     clear_user_recent_ips(user_id=session["id"])
+                    clear_user_recent_tracking(user_id=session["id"])
 
     @app.before_request
     def banned():
@@ -360,6 +383,10 @@ def init_request_processors(app):
             except Exception:
                 abort(401, description="Invalid authorization header")
             else:
+                if user.banned:
+                    abort(403, description="You have been banned from this CTF")
+                if user.team and user.team.banned:
+                    abort(403, description="Your team has been banned from this CTF")
                 login_user(user)
 
     @app.before_request

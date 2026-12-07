@@ -2,6 +2,7 @@ import datetime
 import os
 import sys
 import time
+import types
 import weakref
 from distutils.version import StrictVersion
 
@@ -33,7 +34,7 @@ from CTFd.utils.sessions import CachingSessionInterface
 from CTFd.utils.updates import update_check
 from CTFd.utils.user import get_locale
 
-__version__ = "3.8.4"
+__version__ = "3.8.9"
 __channel__ = "oss"
 
 
@@ -101,6 +102,13 @@ class SandboxedBaseEnvironment(SandboxedEnvironment):
             options["finalize"] = lambda x: x if x is not None else ""
         SandboxedEnvironment.__init__(self, **options)
         self.app = app
+
+    def is_safe_attribute(self, obj, attr, value):
+        if isinstance(value, types.ModuleType) and not value.__name__.startswith(
+            "CTFd"
+        ):
+            return False
+        return super().is_safe_attribute(obj, attr, value)
 
     def _load_template(self, name, globals):
         if self.loader is None:
@@ -170,7 +178,7 @@ def confirm_upgrade():
         print("/*\\ CTFd has updated and must update the database! /*\\")
         print("/*\\ Please backup your database before proceeding! /*\\")
         print("/*\\ CTFd maintainers are not responsible for any data loss! /*\\")
-        if input("Run database migrations (Y/N)").lower().strip() == "y":  # nosec B322
+        if input("Run database migrations (Y/N)").lower().strip() == "y":
             return True
         else:
             print("/*\\ Ignored database migrations... /*\\")

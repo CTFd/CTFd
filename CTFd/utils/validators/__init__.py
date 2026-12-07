@@ -12,12 +12,22 @@ from CTFd.utils.user import get_current_user, is_admin
 
 EMAIL_REGEX = r"(^[^@\s]+@[^@\s]+\.[^@\s]+$)"
 MAX_URL_LENGTH = 2048
+HEX_COLOR_REGEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
 def is_safe_url(target):
     """
     is_safe_url and _is_safe_url is mostly ported from Pallets snippets and Django's url_has_allowed_host_and_scheme
     """
+    # Remove any leading and trailing C0 control or space from input.
+    # C0 control is U+0000 NULL to U+001F inclusive
+    # Space is 0x20 so the range covers all of these
+    target = target.strip("".join(chr(i) for i in range(0x21)))
+    # Remove tabs or newlines at any point according to URL spec
+    target = target.translate({ord(c): None for c in "\t\n\r"})
+    # Handle any falsy values after cleaning
+    if not target:
+        return False
     # Chrome treats \ completely as / in paths but it could be part of some
     # basic auth credentials so we need to check both URLs.
     return _is_safe_url(target) and _is_safe_url(target.replace("\\", "/"))
@@ -83,3 +93,8 @@ def validate_language(language):
         return
     if LANGUAGE_NAMES.get(language) is None:
         raise ValidationError("Invalid Language")
+
+
+def validate_hex_color(color):
+    """Return True if color is a 6 digit hex color"""
+    return bool(HEX_COLOR_REGEX.fullmatch(color))

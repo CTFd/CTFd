@@ -3,7 +3,10 @@ import datetime
 import os
 from io import StringIO
 
-from flask import Blueprint, abort
+from flask import (
+    Blueprint,
+    abort,
+)
 from flask import current_app as app
 from flask import (
     jsonify,
@@ -18,7 +21,9 @@ from flask import (
 admin = Blueprint("admin", __name__)
 
 # isort:imports-firstparty
+from CTFd.admin import audiences  # noqa: F401,I001
 from CTFd.admin import challenges  # noqa: F401,I001
+from CTFd.admin import modules  # noqa: F401,I001
 from CTFd.admin import notifications  # noqa: F401,I001
 from CTFd.admin import pages  # noqa: F401,I001
 from CTFd.admin import scoreboard  # noqa: F401,I001
@@ -131,7 +136,10 @@ def export_ctf():
     day = datetime.datetime.now().strftime("%Y-%m-%d_%T")
     full_name = "{}.{}.zip".format(ctf_name, day)
     return send_file(
-        backup, cache_timeout=-1, as_attachment=True, attachment_filename=full_name
+        backup,
+        max_age=-1,
+        as_attachment=True,
+        download_name=full_name,
     )
 
 
@@ -211,7 +219,7 @@ def config():
         "admin/config.html",
         themes=themes,
         **configs,
-        force_html_sanitization=force_html_sanitization
+        force_html_sanitization=force_html_sanitization,
     )
 
 

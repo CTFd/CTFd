@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
+import datetime
 from unittest.mock import patch
 
 from freezegun import freeze_time
@@ -914,6 +915,48 @@ def test_api_challenge_patch_admin():
     destroy_ctfd(app)
 
 
+def test_api_challenge_max_attempts_rejects_null_and_negative():
+    """Challenges cannot be created or updated with a null or negative max_attempts (0 means unlimited)"""
+    app = create_ctfd()
+    with app.app_context():
+        gen_challenge(app.db)
+        with login_as_user(app, "admin") as client:
+            r = client.post(
+                "/api/v1/challenges",
+                json={
+                    "name": "chal",
+                    "category": "cate",
+                    "description": "desc",
+                    "value": "100",
+                    "state": "hidden",
+                    "type": "standard",
+                    "max_attempts": None,
+                },
+            )
+            assert r.status_code == 400
+            assert "max_attempts" in r.get_json()["errors"]
+            assert Challenges.query.count() == 1
+
+            r = client.patch("/api/v1/challenges/1", json={"max_attempts": None})
+            assert r.status_code == 400
+            assert "max_attempts" in r.get_json()["errors"]
+            assert Challenges.query.filter_by(id=1).first().max_attempts == 0
+
+            r = client.patch("/api/v1/challenges/1", json={"max_attempts": -1})
+            assert r.status_code == 400
+            assert "max_attempts" in r.get_json()["errors"]
+            assert Challenges.query.filter_by(id=1).first().max_attempts == 0
+
+            r = client.patch("/api/v1/challenges/1", json={"max_attempts": 0})
+            assert r.status_code == 200
+            assert r.get_json()["data"]["max_attempts"] == 0
+
+            r = client.patch("/api/v1/challenges/1", json={"max_attempts": 5})
+            assert r.status_code == 200
+            assert r.get_json()["data"]["max_attempts"] == 5
+    destroy_ctfd(app)
+
+
 def test_api_challenge_delete_non_admin():
     """Can a user delete /api/v1/challenges/<challenge_id> if not admin"""
     app = create_ctfd()
@@ -1521,4 +1564,284 @@ def test_api_challenge_tracking_first_open_only():
             # Multiple opens should still only have one tracking entry
             assert tracking_count == 1
 
+    destroy_ctfd(app)
+
+
+def test_api_challenges_scheduled_at_hidden_from_non_admin_list():
+    """Non-admins do not see visible challenges whose scheduled_at is in the future"""
+
+    app = create_ctfd()
+    with app.app_context():
+        future = datetime.datetime.utcnow() + datetime.timedelta(days=1)
+        past = datetime.datetime.utcnow() - datetime.timedelta(days=1)
+        gen_challenge(app.db, name="now", scheduled_at=None)
+        gen_challenge(app.db, name="past", scheduled_at=past)
+        gen_challenge(app.db, name="future", scheduled_at=future)
+
+        register_user(app)
+        with login_as_user(app) as client:
+            data = client.get("/api/v1/challenges").get_json()["data"]
+            names = {c["name"] for c in data}
+            assert names == {"now", "past"}
+    destroy_ctfd(app)
+
+
+def test_api_challenges_scheduled_at_visible_to_admin_list():
+    """Admins always see challenges regardless of scheduled_at"""
+
+    app = create_ctfd()
+    with app.app_context():
+        future = datetime.datetime.utcnow() + datetime.timedelta(days=1)
+        gen_challenge(app.db, name="future", scheduled_at=future)
+
+        with login_as_user(app, "admin") as admin:
+            data = admin.get("/api/v1/challenges?view=admin").get_json()["data"]
+            assert len(data) == 1
+            assert data[0]["name"] == "future"
+    destroy_ctfd(app)
+
+
+def test_api_challenges_scheduled_at_detail_404_for_non_admin():
+    """Non-admins get 404 on detail endpoint for future-scheduled challenges"""
+
+    app = create_ctfd()
+    with app.app_context():
+        future = datetime.datetime.utcnow() + datetime.timedelta(days=1)
+        chal_id = gen_challenge(app.db, scheduled_at=future).id
+
+        register_user(app)
+        with login_as_user(app) as client:
+            r = client.get(f"/api/v1/challenges/{chal_id}")
+            assert r.status_code == 404
+
+        with login_as_user(app, "admin") as admin:
+            r = admin.get(f"/api/v1/challenges/{chal_id}")
+            assert r.status_code == 200
+    destroy_ctfd(app)
+
+
+def test_api_challenges_scheduled_at_attempt_blocked():
+    """Attempts on future-scheduled challenges return 404 for non-admins"""
+
+    app = create_ctfd()
+    with app.app_context():
+        future = datetime.datetime.utcnow() + datetime.timedelta(days=1)
+        chal_id = gen_challenge(app.db, scheduled_at=future).id
+        gen_flag(app.db, chal_id)
+
+        register_user(app)
+        with login_as_user(app) as client:
+            r = client.post(
+                "/api/v1/challenges/attempt",
+                json={"challenge_id": chal_id, "submission": "flag"},
+            )
+            assert r.status_code == 404
+            assert Solves.query.count() == 0
+    destroy_ctfd(app)
+
+
+def test_api_challenges_hidden_state_overrides_scheduled_at():
+    """A hidden challenge stays hidden to non-admins even when scheduled_at is in the past"""
+
+    app = create_ctfd()
+    with app.app_context():
+        past = datetime.datetime.utcnow() - datetime.timedelta(days=1)
+        chal_id = gen_challenge(
+            app.db, name="hidden_past", state="hidden", scheduled_at=past
+        ).id
+
+        register_user(app)
+        with login_as_user(app) as client:
+            data = client.get("/api/v1/challenges").get_json()["data"]
+            assert data == []
+            r = client.get(f"/api/v1/challenges/{chal_id}")
+            assert r.status_code == 404
+    destroy_ctfd(app)
+
+
+def test_api_challenges_scheduled_at_admin_update_roundtrip():
+    """Admin can set and clear scheduled_at via the update endpoint"""
+    app = create_ctfd()
+    with app.app_context():
+        chal_id = gen_challenge(app.db).id
+
+        with login_as_user(app, "admin") as admin:
+            r = admin.patch(
+                f"/api/v1/challenges/{chal_id}",
+                json={"scheduled_at": "2031-06-15T12:00:00"},
+            )
+            assert r.status_code == 200
+            chal = Challenges.query.filter_by(id=chal_id).first()
+            assert chal.scheduled_at == datetime.datetime(2031, 6, 15, 12, 0, 0)
+
+            r = admin.patch(
+                f"/api/v1/challenges/{chal_id}",
+                json={"scheduled_at": None},
+            )
+            assert r.status_code == 200
+            chal = Challenges.query.filter_by(id=chal_id).first()
+            assert chal.scheduled_at is None
+    destroy_ctfd(app)
+
+
+def test_api_challenges_scheduled_at_tz_aware_normalized_to_utc():
+    """Timezone-aware ISO inputs are normalized to naive UTC for storage"""
+    app = create_ctfd()
+    with app.app_context():
+        chal_id = gen_challenge(app.db).id
+
+        with login_as_user(app, "admin") as admin:
+            r = admin.patch(
+                f"/api/v1/challenges/{chal_id}",
+                json={"scheduled_at": "2031-06-15T14:00:00+02:00"},
+            )
+            assert r.status_code == 200
+            chal = Challenges.query.filter_by(id=chal_id).first()
+            assert chal.scheduled_at == datetime.datetime(2031, 6, 15, 12, 0, 0)
+            assert chal.scheduled_at.tzinfo is None
+
+            r = admin.patch(
+                f"/api/v1/challenges/{chal_id}",
+                json={"scheduled_at": "2031-06-15T12:00:00.000Z"},
+            )
+            assert r.status_code == 200
+            chal = Challenges.query.filter_by(id=chal_id).first()
+            assert chal.scheduled_at == datetime.datetime(2031, 6, 15, 12, 0, 0)
+            assert chal.scheduled_at.tzinfo is None
+    destroy_ctfd(app)
+
+
+def test_api_challenges_scheduled_at_update_for_every_challenge_type():
+    """Every registered challenge type parses scheduled_at on update"""
+    app = create_ctfd(enable_plugins=True)
+    with app.app_context():
+        from CTFd.plugins.challenges import CHALLENGE_CLASSES
+
+        challenge_types = list(CHALLENGE_CLASSES)
+        assert "standard" in challenge_types
+        assert "dynamic" in challenge_types
+
+        with login_as_user(app, "admin") as admin:
+            for challenge_type in challenge_types:
+                r = admin.post(
+                    "/api/v1/challenges",
+                    json={
+                        "name": challenge_type,
+                        "category": "category",
+                        "description": "description",
+                        "value": 100,
+                        "initial": 100,
+                        "decay": 20,
+                        "minimum": 1,
+                        "state": "visible",
+                        "type": challenge_type,
+                    },
+                )
+                assert r.status_code == 200
+                chal_id = r.get_json()["data"]["id"]
+
+                r = admin.patch(
+                    f"/api/v1/challenges/{chal_id}",
+                    json={"scheduled_at": "2031-06-15T12:00:00.000Z"},
+                )
+                assert r.status_code == 200
+
+                chal = Challenges.query.filter_by(id=chal_id).first()
+                assert chal.scheduled_at == datetime.datetime(2031, 6, 15, 12, 0, 0)
+                assert chal.scheduled_at.tzinfo is None
+
+                r = admin.patch(
+                    f"/api/v1/challenges/{chal_id}",
+                    json={"scheduled_at": "2031-06-15T14:00:00+02:00"},
+                )
+                assert r.status_code == 200
+
+                chal = Challenges.query.filter_by(id=chal_id).first()
+                assert chal.scheduled_at == datetime.datetime(2031, 6, 15, 12, 0, 0)
+
+                r = admin.patch(
+                    f"/api/v1/challenges/{chal_id}",
+                    json={"scheduled_at": None},
+                )
+                assert r.status_code == 200
+
+                chal = Challenges.query.filter_by(id=chal_id).first()
+                assert chal.scheduled_at is None
+    destroy_ctfd(app)
+
+
+def test_api_challenges_scheduled_at_invalid_for_every_challenge_type():
+    """Every registered challenge type rejects an unparseable scheduled_at"""
+    app = create_ctfd(enable_plugins=True)
+    with app.app_context():
+        from CTFd.plugins.challenges import CHALLENGE_CLASSES
+
+        with login_as_user(app, "admin") as admin:
+            for challenge_type in CHALLENGE_CLASSES:
+                r = admin.post(
+                    "/api/v1/challenges",
+                    json={
+                        "name": challenge_type,
+                        "category": "category",
+                        "description": "description",
+                        "value": 100,
+                        "initial": 100,
+                        "decay": 20,
+                        "minimum": 1,
+                        "state": "visible",
+                        "type": challenge_type,
+                    },
+                )
+                assert r.status_code == 200
+                chal_id = r.get_json()["data"]["id"]
+
+                r = admin.patch(
+                    f"/api/v1/challenges/{chal_id}",
+                    json={"scheduled_at": "not a datetime"},
+                )
+                assert r.status_code in (400, 500)
+
+                app.db.session.rollback()
+                chal = Challenges.query.filter_by(id=chal_id).first()
+                assert chal.scheduled_at is None
+    destroy_ctfd(app)
+
+
+def test_api_challenges_scheduled_at_solves_endpoint_blocked():
+    """Non-admins get 404 on the solves endpoint for future-scheduled challenges"""
+    app = create_ctfd()
+    with app.app_context():
+        future = datetime.datetime.utcnow() + datetime.timedelta(days=1)
+        past = datetime.datetime.utcnow() - datetime.timedelta(days=1)
+        future_id = gen_challenge(app.db, name="future", scheduled_at=future).id
+        past_id = gen_challenge(app.db, name="past", scheduled_at=past).id
+
+        register_user(app)
+        with login_as_user(app) as client:
+            assert (
+                client.get(f"/api/v1/challenges/{future_id}/solves").status_code == 404
+            )
+            assert client.get(f"/api/v1/challenges/{past_id}/solves").status_code == 200
+
+        with login_as_user(app, "admin") as admin:
+            assert (
+                admin.get(f"/api/v1/challenges/{future_id}/solves").status_code == 200
+            )
+    destroy_ctfd(app)
+
+
+def test_api_challenges_scheduled_at_hint_blocked():
+    """Non-admins get 404 fetching a hint for a future-scheduled challenge"""
+    app = create_ctfd()
+    with app.app_context():
+        future = datetime.datetime.utcnow() + datetime.timedelta(days=1)
+        chal_id = gen_challenge(app.db, scheduled_at=future).id
+        hint_id = gen_hint(app.db, challenge_id=chal_id, content="secret hint").id
+
+        register_user(app)
+        with login_as_user(app) as client:
+            assert client.get(f"/api/v1/hints/{hint_id}").status_code == 404
+
+        with login_as_user(app, "admin") as admin:
+            assert admin.get(f"/api/v1/hints/{hint_id}").status_code == 200
     destroy_ctfd(app)

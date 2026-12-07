@@ -4,6 +4,7 @@ CTFd/uploads
 CTFd/*.db
 CTFd/uploads/**/*
 .ctfd_secret_key
+.flaskenv
 .data
 .git
 .codecov.yml
@@ -15,5 +16,6 @@ CTFd/uploads/**/*
 **/node_modules
 **/*.pyc
 **/__pycache__
+**/.ruff_cache
 .venv*
 venv*
