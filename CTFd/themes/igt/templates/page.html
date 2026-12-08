@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block body_class %}{% if request.path == "/" %}page-landing{% endif %}{% endblock %}
+
+{% block content %}
+  {% if request.path == "/" %}
+    {% include "components/landing.html" %}
+    {% if content and content | striptags | trim %}
+      <section class="container landing-brief" aria-label="{% trans %}Briefing{% endtrans %}">
+        {{ content | safe }}
+      </section>
+    {% endif %}
+  {% else %}
+    <div class="container">
+      {{ content | safe }}
+    </div>
+  {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  {{ Assets.js("assets/js/page.js") }}
+  {% if request.path == "/" %}
+    {{ Assets.js("assets/js/landing.js") }}
+  {% endif %}
+{% endblock %}

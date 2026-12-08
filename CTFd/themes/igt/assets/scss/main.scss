@@ -1,0 +1,74 @@
+// IGT CTF theme: "Archipelago".
+// Rules: every panel is a cream plate (3px ink outline, hard offset shadow).
+// Barlow Condensed for names and numbers, Barlow for sentences, Caveat for
+// hand-written hints, Plex Mono only for flags and code. Red only for first
+// blood and errors. Buttons press down like physical keys.
+
+@use "bootstrap/scss/bootstrap" as * with (
+  $enable-rounded: true,
+  $enable-shadows: false,
+  $enable-gradients: false,
+  $color-mode-type: data,
+
+  $primary: #ffc93c,
+  $secondary: #4a4560,
+  $success: #3fae6a,
+  $info: #2b86b3,
+  $warning: #ffb21f,
+  $danger: #ff3b4e,
+  $light: #fffaf0,
+  $dark: #1b1630,
+
+  $body-bg: #fff4dc,
+  $body-color: #1b1630,
+  $body-secondary-color: #4a4560,
+  $body-tertiary-color: #7b7690,
+  $border-color: #1b1630,
+  $headings-color: #1b1630,
+  $link-color: #1b1630,
+  $link-hover-color: #1f5f8b,
+  $code-color: #b3263a,
+
+  $border-radius: 10px,
+  $border-radius-sm: 8px,
+  $border-radius-lg: 14px,
+
+  $font-family-sans-serif: ("Barlow", system-ui, -apple-system, "Segoe UI", sans-serif),
+  $font-family-monospace: ("IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace),
+  $font-size-base: 1rem,
+  $line-height-base: 1.55,
+  $headings-font-weight: 800,
+
+  $input-bg: #fffaf0,
+  $input-border-color: #1b1630,
+  $input-border-width: 3px,
+  $input-focus-border-color: #1b1630,
+  $input-focus-box-shadow: none,
+  $input-placeholder-color: #8f8aa3,
+  $btn-focus-box-shadow: none,
+  $focus-ring-width: 0,
+  $modal-backdrop-bg: #0e2a44,
+  $modal-backdrop-opacity: 0.55,
+  $table-bg: transparent,
+  $table-striped-bg-factor: 0,
+  $nav-tabs-border-color: #1b1630
+);
+
+@use "includes/fonts";
+@use "includes/tokens";
+@use "includes/base";
+@use "includes/navbar";
+@use "includes/map";
+@use "includes/ledger";
+@use "includes/drawer";
+@use "includes/pages";
+@use "includes/landing";
+@use "includes/gramophone";
+
+@use "includes/utils/opacity";
+@use "includes/utils/min-height";
+@use "includes/utils/cursors";
+@use "includes/utils/lolight";
+@use "includes/icons/award-icons";
+@use "includes/icons/flag-icons";
+@use "includes/components/graphs";

@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block body_class %}page-scoreboard{% endblock %}
+
+{% block content %}
+  <div class="container">
+    <header class="sheet-head d-flex justify-content-between align-items-end flex-wrap gap-3">
+      <div>
+        <p class="eyebrow">
+          <span class="proj-only">{{ Configs.ctf_name }} · </span>{% trans %}Standings{% endtrans %}<span class="proj-hide"> · {% trans %}refreshes every minute{% endtrans %}</span>
+        </p>
+        <h1>{% trans %}Scoreboard{% endtrans %}</h1>
+      </div>
+      <div class="proj-clock proj-only" x-data="Clock" :data-state="state" x-show="label" x-cloak>
+        <span class="eyebrow" x-text="prefix"></span>
+        <span class="proj-clock-time" x-text="label"></span>
+      </div>
+      <div class="sheet-actions">
+        <a class="btn btn-outline-secondary btn-sm" href="?projector=1">{% trans %}Projector mode{% endtrans %}</a>
+      </div>
+    </header>
+
+    {% include "components/errors.html" %}
+
+    <div class="score-layout">
+    <div class="score-main">
+    <div class="score-graph" x-data="ScoreboardDetail" @bracket-change.window="activeBracket=$event.detail; update();" x-show="show">
+      <div x-ref="scoregraph" class="score-graph-canvas"></div>
+    </div>
+
+    <div id="scoreboard" x-data="ScoreboardList">
+      <template x-if="brackets.length && standings.length">
+        <div class="bracket-tabs" role="group" aria-label="{% trans %}Bracket{% endtrans %}">
+          <button type="button" :aria-pressed="(!activeBracket).toString()" @click="activeBracket=null">{% trans %}All{% endtrans %}</button>
+          <template x-for="bracket in brackets">
+            <button type="button" :aria-pressed="(activeBracket == bracket.id).toString()" x-text="bracket.name" @click="activeBracket=bracket.id"></button>
+          </template>
+        </div>
+      </template>
+
+      <div x-show="standings.length">
+        <div class="standings-head standings-row" aria-hidden="true">
+          <span class="eyebrow">#</span>
+          <span class="eyebrow">{{ get_mode_as_word(capitalize=True) }}</span>
+          <span class="eyebrow text-end">{% trans %}Score{% endtrans %}</span>
+        </div>
+        <ol class="standings list-unstyled m-0">
+          <template x-for="(standing, index) in standings.filter(i => activeBracket ? i.bracket_id==activeBracket : true).slice(0, limit)" :key="standing.account_id">
+            <li class="standings-row" :class="{ 'is-top': index < 3, 'is-me': isMe(standing) }">
+              <span class="st-rank" x-text="String(index + 1).padStart(2, '0')"></span>
+              <span class="st-name">
+                <a :href="standing.account_url" x-text="standing.name"></a>
+                <template x-if="standing.bracket_name">
+                  <span class="st-sub" x-text="standing.bracket_name"></span>
+                </template>
+              </span>
+              <span class="st-score" x-text="standing.score"></span>
+            </li>
+          </template>
+        </ol>
+      </div>
+
+      <p class="text-muted py-5" x-show="!standings.length">{% trans %}No scores yet.{% endtrans %}</p>
+    </div>
+    </div>
+
+    <aside class="field-log" x-data="FieldLog" aria-labelledby="field-log-title">
+      <header>
+        <p class="eyebrow" id="field-log-title">{% trans %}First bloods{% endtrans %}</p>
+        <span class="mono" x-text="`${entries.length} / ${total}`" x-show="total"></span>
+      </header>
+      <ol class="list-unstyled m-0">
+        <template x-for="e in entries.slice(0, limit)" :key="e.challenge_id">
+          <li class="fl-row" :class="{ 'is-new': e._new, 'is-me': isMe(e) }">
+            <span class="fl-time mono" x-text="time(e.date)"></span>
+            <span class="fl-mark" aria-hidden="true"></span>
+            <span class="fl-body">
+              <a class="fl-team" :href="e.account_url" x-text="e.name"></a>
+              <span class="fl-chal">
+                <span x-text="e.challenge || '{% trans %}Uncharted site{% endtrans %}'"></span><span class="fl-cat" x-show="e.category" x-text="` · ${e.category}`"></span>
+              </span>
+            </span>
+            <span class="fl-pts mono" x-text="e.value == null ? '' : e.value"></span>
+          </li>
+        </template>
+      </ol>
+      <p class="fl-empty" x-show="loaded && !entries.length">{% trans %}No flag captured yet. Be the first.{% endtrans %}</p>
+    </aside>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  {{ Assets.js("assets/js/scoreboard.js") }}
+{% endblock %}
