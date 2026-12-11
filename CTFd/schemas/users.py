@@ -336,7 +336,7 @@ class UserSchema(ma.ModelSchema):
         """
         # Gather all possible fields
         removed_field_ids = []
-        fields = UserFields.query.all()
+        fields = UserFields.query.all() if data.get("fields") else []
 
         if isinstance(self.view, string_types) is False or self.view not in self.views:
             # TODO: CTFd 4.0 Passing a list of fields to UserSchema as the view will be removed
