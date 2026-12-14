@@ -54,9 +54,9 @@
 			{% if audiences %}
 			<div class="list-group mb-4">
 				{% for a in audiences %}
-				{% set count = member_counts.get(a.id, 0) %}
+				{% set count = a.size %}
 				<label class="list-group-item d-flex align-items-center mb-0" style="cursor:pointer">
-					{% set linked = a.id in linked_audience_ids %}
+					{% set linked = a in module.audiences %}
 					<input type="checkbox" class="mr-3" autocomplete="off" data-membership="audiences" data-id="{{ a.id }}" data-initial="{{ 1 if linked else 0 }}" {% if linked %}checked{% endif %}>
 					<span class="flex-grow-1">{{ a.name }}</span>
 					<small class="text-muted mr-3">{{ count }} member{{ '' if count == 1 else 's' }}</small>
@@ -76,7 +76,7 @@
 		<div class="col-md-12">
 			<h3>
 				Challenges
-				<small class="text-muted"><span data-membership-count="challenges">{{ linked_challenge_ids | length }}</span> of {{ challenges | length }} in this module</small>
+				<small class="text-muted"><span data-membership-count="challenges">{{ module.challenges | length }}</span> of {{ challenges | length }} in this module</small>
 			</h3>
 			<div class="form-row align-items-center mb-2">
 				<div class="col">
@@ -111,7 +111,7 @@
 				<tbody>
 				{% for c in challenges %}
 				<tr data-membership-row data-search="{{ (c.name ~ ' ' ~ (c.category or '')) | lower }}" style="cursor:pointer">
-					{% set linked = c.id in linked_challenge_ids %}
+					{% set linked = c in module.challenges %}
 					<td class="text-center">
 						<input type="checkbox" autocomplete="off" data-membership="challenges" data-id="{{ c.id }}" data-initial="{{ 1 if linked else 0 }}" {% if linked %}checked{% endif %}>
 					</td>
