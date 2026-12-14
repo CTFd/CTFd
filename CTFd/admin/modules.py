@@ -1,6 +1,5 @@
 from flask import render_template, request
 from sqlalchemy import func
-from sqlalchemy.orm import selectinload
 
 from CTFd.admin import admin
 from CTFd.models import (
@@ -51,11 +50,9 @@ def modules_detail(module_id):
         for link in ModuleAudienceAccess.query.filter_by(module_id=module_id)
     }
 
-    challenges = (
-        Challenges.query.options(selectinload(Challenges.modules))
-        .order_by(Challenges.category.asc(), Challenges.name.asc())
-        .all()
-    )
+    challenges = Challenges.query.order_by(
+        Challenges.category.asc(), Challenges.name.asc()
+    ).all()
     linked_challenge_ids = {c.id for c in challenges if module_id in c.module_ids}
     challenges.sort(key=lambda c: c.id not in linked_challenge_ids)
 
