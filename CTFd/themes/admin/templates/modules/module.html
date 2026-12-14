@@ -59,7 +59,7 @@
 					{% set linked = a in module.audiences %}
 					<input type="checkbox" class="mr-3" autocomplete="off" data-membership="audiences" data-id="{{ a.id }}" data-initial="{{ 1 if linked else 0 }}" {% if linked %}checked{% endif %}>
 					<span class="flex-grow-1">{{ a.name }}</span>
-					<small class="text-muted mr-3">{{ count }} member{{ '' if count == 1 else 's' }}</small>
+					<small class="text-muted mr-3">{{ count }} member{{ count | pluralize }}</small>
 					<a href="{{ url_for('admin.audiences_detail', audience_id=a.id) }}" class="text-muted" title="Open audience">
 						<i class="fas fa-external-link-alt"></i>
 					</a>
