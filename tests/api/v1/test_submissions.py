@@ -3,14 +3,18 @@
 
 import datetime
 
-from CTFd.models import Discards, Fails, Partials, Solves
+from sqlalchemy import event
+
+from CTFd.models import Discards, Fails, Partials, Solves, TeamFieldEntries
 from tests.helpers import (
     create_ctfd,
     destroy_ctfd,
     gen_challenge,
     gen_fail,
+    gen_field,
     gen_solve,
     gen_team,
+    gen_user,
     login_as_user,
     register_user,
 )
@@ -53,6 +57,99 @@ def test_api_submissions_get_admin():
             assert r.status_code == 200
             r = client.get("/api/v1/submissions?user_id=1", json="")
             assert r.status_code == 200
+    destroy_ctfd(app)
+
+
+def _count_submissions_get(app, url):
+    statements = []
+
+    def count(conn, cursor, statement, parameters, context, executemany):
+        statements.append(statement)
+
+    with login_as_user(app, "admin") as client:
+        app.db.session.expunge_all()
+        event.listen(app.db.engine, "before_cursor_execute", count)
+        try:
+            r = client.get(url, json="")
+        finally:
+            event.remove(app.db.engine, "before_cursor_execute", count)
+    assert r.status_code == 200
+    return r.get_json()["data"], len(statements)
+
+
+def test_api_submissions_get_admin_query_count():
+    """GET /api/v1/submissions should not query per submission"""
+    app = create_ctfd()
+    with app.app_context():
+        for i in range(6):
+            user = gen_user(
+                app.db, name="user{}".format(i), email="user{}@examplectf.com".format(i)
+            )
+            chal = gen_challenge(app.db, name="chal{}".format(i))
+            gen_solve(app.db, user_id=user.id, challenge_id=chal.id)
+            gen_fail(app.db, user_id=user.id, challenge_id=chal.id)
+
+        data, queries = _count_submissions_get(app, "/api/v1/submissions?per_page=100")
+        assert len(data) == 12
+        assert queries <= 10
+
+        data, queries = _count_submissions_get(
+            app, "/api/v1/submissions?type=correct&per_page=100"
+        )
+        assert len(data) == 6
+        assert {d["user"]["name"] for d in data} == {
+            "user{}".format(i) for i in range(6)
+        }
+        assert {d["challenge"]["name"] for d in data} == {
+            "chal{}".format(i) for i in range(6)
+        }
+        assert queries <= 10
+    destroy_ctfd(app)
+
+
+def test_api_submissions_get_admin_query_count_teams_mode():
+    """GET /api/v1/submissions in teams mode should not query per submission"""
+    app = create_ctfd(user_mode="teams")
+    with app.app_context():
+        gen_field(app.db, name="TeamField", type="team")
+        teams = []
+        for i in range(6):
+            team = gen_team(
+                app.db,
+                name="team{}".format(i),
+                email="team{}@examplectf.com".format(i),
+                member_count=3,
+            )
+            app.db.session.add(
+                TeamFieldEntries(field_id=1, team_id=team.id, value="value")
+            )
+            teams.append(team)
+            chal = gen_challenge(app.db, name="chal{}".format(i))
+            gen_solve(
+                app.db,
+                user_id=team.captain_id,
+                team_id=team.id,
+                challenge_id=chal.id,
+            )
+            gen_fail(
+                app.db,
+                user_id=team.captain_id,
+                team_id=team.id,
+                challenge_id=chal.id,
+            )
+        app.db.session.commit()
+
+        data, queries = _count_submissions_get(app, "/api/v1/submissions?per_page=100")
+        assert len(data) == 12
+        assert queries <= 10
+        data, queries = _count_submissions_get(
+            app, "/api/v1/submissions?type=correct&per_page=100"
+        )
+        assert len(data) == 6
+        assert {d["team"]["name"] for d in data} == {
+            "team{}".format(i) for i in range(6)
+        }
+        assert queries <= 10
     destroy_ctfd(app)
 
 
