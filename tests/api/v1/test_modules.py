@@ -76,7 +76,7 @@ def test_module_audience_link():
 
 def _module_ids_of(client, chal_id):
     r = client.get("/api/v1/challenges/{}".format(chal_id))
-    return r.get_json()["data"]["module_ids"]
+    return [m["id"] for m in r.get_json()["data"]["modules"]]
 
 
 def test_challenge_module_ids_roundtrip():
@@ -89,8 +89,14 @@ def test_challenge_module_ids_roundtrip():
             assert _module_ids_of(client, chal_id) == [a, b]
             r = client.get("/api/v1/challenges?view=admin")
             item = next(c for c in r.get_json()["data"] if c["id"] == chal_id)
-            assert item["module_ids"] == [a, b]
+            assert item["modules"] == [{"id": a, "name": "a"}, {"id": b, "name": "b"}]
             assert "module_id" not in item
+            assert "module_ids" not in item
+
+            client.patch("/api/v1/modules/{}".format(a), json={"name": "renamed"})
+            r = client.get("/api/v1/challenges?view=admin")
+            item = next(c for c in r.get_json()["data"] if c["id"] == chal_id)
+            assert item["modules"][0] == {"id": a, "name": "renamed"}
     destroy_ctfd(app)
 
 

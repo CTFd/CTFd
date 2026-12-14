@@ -1,6 +1,5 @@
 {% extends "admin/base.html" %}
 {% from "admin/macros/challenges.html" import challenge_state_badge %}
-{% from "admin/macros/membership.html" import membership_checkbox, membership_toolbar, membership_select_all, membership_empty_row, membership_save_bar %}
 
 {% block content %}
 <div id="module-edit-modal" class="modal fade">
@@ -57,7 +56,8 @@
 				{% for a in audiences %}
 				{% set count = member_counts.get(a.id, 0) %}
 				<label class="list-group-item d-flex align-items-center mb-0" style="cursor:pointer">
-					{{ membership_checkbox("audiences", a.id, a.id in linked_audience_ids, classes="mr-3") }}
+					{% set linked = a.id in linked_audience_ids %}
+					<input type="checkbox" class="mr-3" autocomplete="off" data-membership="audiences" data-id="{{ a.id }}" data-initial="{{ 1 if linked else 0 }}" {% if linked %}checked{% endif %}>
 					<span class="flex-grow-1">{{ a.name }}</span>
 					<small class="text-muted mr-3">{{ count }} member{{ '' if count == 1 else 's' }}</small>
 					<a href="{{ url_for('admin.audiences_detail', audience_id=a.id) }}" class="text-muted" title="Open audience">
@@ -78,11 +78,30 @@
 				Challenges
 				<small class="text-muted"><span data-membership-count="challenges">{{ linked_challenge_ids | length }}</span> of {{ challenges | length }} in this module</small>
 			</h3>
-			{{ membership_toolbar("challenges", "Search by name or category…", "In module", "Not in module") }}
+			<div class="form-row align-items-center mb-2">
+				<div class="col">
+					<input type="search" class="form-control" data-membership-search="challenges" placeholder="Search by name or category…" autocomplete="off">
+				</div>
+				<div class="col-auto">
+					<div class="btn-group btn-group-toggle" data-toggle="buttons">
+						<label class="btn btn-outline-secondary active">
+							<input type="radio" name="challenges-filter" data-membership-filter="challenges" value="all" autocomplete="off" checked> All
+						</label>
+						<label class="btn btn-outline-secondary">
+							<input type="radio" name="challenges-filter" data-membership-filter="challenges" value="in" autocomplete="off"> In module
+						</label>
+						<label class="btn btn-outline-secondary">
+							<input type="radio" name="challenges-filter" data-membership-filter="challenges" value="out" autocomplete="off"> Not in module
+						</label>
+					</div>
+				</div>
+			</div>
 			<table class="table table-striped border" data-membership-table="challenges">
 				<thead>
 				<tr>
-					{{ membership_select_all("challenges") }}
+					<th class="text-center" style="width: 3rem">
+						<input type="checkbox" data-membership-select-all="challenges" autocomplete="off" title="Toggle all shown">
+					</th>
 					<th>Name</th>
 					<th>Category</th>
 					<th>State</th>
@@ -92,27 +111,47 @@
 				<tbody>
 				{% for c in challenges %}
 				<tr data-membership-row data-search="{{ (c.name ~ ' ' ~ (c.category or '')) | lower }}" style="cursor:pointer">
-					<td class="text-center">{{ membership_checkbox("challenges", c.id, c.id in linked_challenge_ids) }}</td>
+					{% set linked = c.id in linked_challenge_ids %}
+					<td class="text-center">
+						<input type="checkbox" autocomplete="off" data-membership="challenges" data-id="{{ c.id }}" data-initial="{{ 1 if linked else 0 }}" {% if linked %}checked{% endif %}>
+					</td>
 					<td><a href="{{ url_for('admin.challenges_detail', challenge_id=c.id) }}">{{ c.name }}</a></td>
 					<td>{{ c.category }}</td>
 					<td>{{ challenge_state_badge(c) }}</td>
 					<td>
-						{% for m in c.modules | rejectattr("id", "equalto", module.id) %}
-							<a href="{{ url_for('admin.modules_detail', module_id=m.id) }}">{{ m.name }}</a>{% if not loop.last %},{% endif %}
+						{% set other_modules = c.modules | rejectattr("id", "equalto", module.id) | list %}
+						{% if other_modules %}
+							<ul class="mb-0 pl-3">
+								{% for m in other_modules %}
+									<li><a href="{{ url_for('admin.modules_detail', module_id=m.id) }}">{{ m.name }}</a></li>
+								{% endfor %}
+							</ul>
 						{% else %}
 							<span class="text-muted">-</span>
-						{% endfor %}
+						{% endif %}
 					</td>
 				</tr>
 				{% endfor %}
-				{{ membership_empty_row(5, challenges, "No challenges yet.") }}
+				<tr data-membership-empty {% if challenges %}style="display: none"{% endif %}>
+					<td colspan="5" class="text-muted text-center">
+						{% if challenges %}Nothing matches.{% else %}No challenges yet.{% endif %}
+					</td>
+				</tr>
 				</tbody>
 			</table>
 		</div>
 	</div>
 </div>
 
-{{ membership_save_bar() }}
+<div id="membership-save-bar" class="fixed-bottom bg-light border-top py-2" style="display: none">
+	<div class="container d-flex justify-content-between align-items-center">
+		<span id="membership-summary"></span>
+		<div>
+			<button type="button" class="btn btn-outline-secondary btn-sm mr-2" id="membership-discard">Discard</button>
+			<button type="button" class="btn btn-primary btn-sm" id="membership-save">Save changes</button>
+		</div>
+	</div>
+</div>
 {% endblock %}
 
 {% block scripts %}

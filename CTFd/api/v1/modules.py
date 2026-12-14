@@ -94,6 +94,7 @@ class Module(Resource):
         db.session.commit()
         response = schema.dump(response.data)
         db.session.close()
+        clear_challenges()
         return {"success": True, "data": response.data}
 
     @admins_only

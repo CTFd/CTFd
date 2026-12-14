@@ -131,7 +131,7 @@ class Challenges(db.Model):
     requirements = db.Column(db.JSON)
 
     modules = db.relationship(
-        "Modules", secondary="module_challenges", order_by="Modules.id", lazy="select"
+        "Modules", secondary="module_challenges", order_by="Modules.id"
     )
     files = db.relationship("ChallengeFiles", backref="challenge")
     tags = db.relationship("Tags", backref="challenge")

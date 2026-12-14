@@ -7,6 +7,13 @@ class ModuleSchema(ma.ModelSchema):
         include_fk = True
         dump_only = ("id",)
 
+    views = {"user": ["id", "name"]}
+
+    def __init__(self, view=None, *args, **kwargs):
+        if view:
+            kwargs["only"] = self.views[view]
+        super(ModuleSchema, self).__init__(*args, **kwargs)
+
 
 class ModuleChallengeSchema(ma.ModelSchema):
     class Meta:

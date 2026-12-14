@@ -35,6 +35,7 @@ from CTFd.plugins.challenges import CHALLENGE_CLASSES, get_chal_class
 from CTFd.schemas.challenges import ChallengeSchema
 from CTFd.schemas.flags import FlagSchema
 from CTFd.schemas.hints import HintSchema
+from CTFd.schemas.modules import ModuleSchema
 from CTFd.schemas.ratings import RatingSchema
 from CTFd.schemas.tags import TagSchema
 from CTFd.utils import config, get_config
@@ -198,7 +199,9 @@ class ChallengeList(Resource):
             chal_q = [
                 c
                 for c in chal_q
-                if is_module_accessible(c.module_ids, accessible_modules)
+                if is_module_accessible(
+                    [m["id"] for m in c.modules], accessible_modules
+                )
             ]
 
         # Iterate through the list of challenges, adding to the object which
@@ -270,7 +273,7 @@ class ChallengeList(Resource):
                     "solves": solve_counts.get(challenge.id, solve_count_dfl),
                     "solved_by_me": challenge.id in user_solves,
                     "category": challenge.category,
-                    "module_ids": challenge.module_ids,
+                    "modules": challenge.modules,
                     "tags": challenge.tags,
                     "template": challenge_type.templates["view"],
                     "script": challenge_type.scripts["view"],
@@ -372,6 +375,7 @@ class Challenge(Resource):
         tags = [
             tag["value"] for tag in TagSchema("user", many=True).dump(chal.tags).data
         ]
+        modules = ModuleSchema("user", many=True).dump(chal.modules).data
 
         if chal.requirements:
             requirements = chal.requirements.get("prerequisites", [])
@@ -538,7 +542,7 @@ class Challenge(Resource):
         response["files"] = files
         response["tags"] = tags
         response["hints"] = hints
-        response["module_ids"] = chal.module_ids
+        response["modules"] = modules
 
         # If we didn't disable ratings then we should allow the user to see their own challenge rating
         if get_config("challenge_ratings", default="public") != "disabled":

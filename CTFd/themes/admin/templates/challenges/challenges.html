@@ -99,9 +99,11 @@
 							<td>{{ challenge.category }}</td>
 							<td>
 								{% if challenge.modules %}
-									{% for m in challenge.modules %}
-										<a href="{{ url_for('admin.modules_detail', module_id=m.id) }}">{{ m.name }}</a>{% if not loop.last %},{% endif %}
-									{% endfor %}
+									<ul class="mb-0 pl-3">
+										{% for m in challenge.modules %}
+											<li><a href="{{ url_for('admin.modules_detail', module_id=m.id) }}">{{ m.name }}</a></li>
+										{% endfor %}
+									</ul>
 								{% else %}
 									<span class="text-muted">-</span>
 								{% endif %}
