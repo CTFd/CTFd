@@ -127,13 +127,16 @@ class Challenges(db.Model):
     position = db.Column(db.Integer, nullable=False, default=0)
     function = db.Column(db.String(32), default="static")
     scheduled_at = db.Column(db.DateTime, nullable=True)
-    module_id = db.Column(
-        db.Integer, db.ForeignKey("modules.id", ondelete="SET NULL"), nullable=True
-    )
 
     requirements = db.Column(db.JSON)
 
-    module = db.relationship("Modules", foreign_keys=[module_id], lazy="select")
+    modules = db.relationship(
+        "Modules",
+        secondary="module_challenges",
+        order_by="Modules.id",
+        lazy="selectin",
+        back_populates="challenges",
+    )
     files = db.relationship("ChallengeFiles", backref="challenge")
     tags = db.relationship("Tags", backref="challenge")
     hints = db.relationship("Hints", backref="challenge")
@@ -185,6 +188,17 @@ class Challenges(db.Model):
         from CTFd.plugins.challenges import get_chal_class
 
         return get_chal_class(self.type)
+
+    @property
+    def module_ids(self):
+        return [m.id for m in self.modules]
+
+    @module_ids.setter
+    def module_ids(self, ids):
+        if not ids:
+            self.modules = []
+            return
+        self.modules = Modules.query.filter(Modules.id.in_(set(ids))).all()
 
     def __init__(self, *args, **kwargs):
         super(Challenges, self).__init__(**kwargs)
@@ -1189,10 +1203,29 @@ class Audiences(db.Model):
     # (e.g. type="bracket") without a schema migration.
     type = db.Column(db.String(80), nullable=False, default="standard")
 
+    modules = db.relationship(
+        "Modules",
+        secondary="module_audience_access",
+        lazy="select",
+        viewonly=True,
+        back_populates="audiences",
+    )
+    members = db.relationship(
+        "AudienceMembers",
+        lazy="select",
+        back_populates="audience",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
     __mapper_args__ = {"polymorphic_identity": "standard", "polymorphic_on": type}
 
     def __init__(self, *args, **kwargs):
         super(Audiences, self).__init__(**kwargs)
+
+    @property
+    def size(self):
+        return AudienceMembers.query.filter_by(audience_id=self.id).count()
 
     def __repr__(self):
         return "<Audience %r>" % self.name
@@ -1211,7 +1244,12 @@ class AudienceMembers(db.Model):
         db.Integer, db.ForeignKey("teams.id", ondelete="CASCADE"), nullable=True
     )
 
-    audience = db.relationship("Audiences", foreign_keys=[audience_id], lazy="select")
+    audience = db.relationship(
+        "Audiences",
+        foreign_keys=[audience_id],
+        lazy="select",
+        back_populates="members",
+    )
     user = db.relationship("Users", foreign_keys=[user_id], lazy="select")
     team = db.relationship("Teams", foreign_keys=[team_id], lazy="select")
 
@@ -1237,6 +1275,20 @@ class Modules(db.Model):
     name = db.Column(db.String(80), nullable=False)
     description = db.Column(db.Text)
 
+    challenges = db.relationship(
+        "Challenges",
+        secondary="module_challenges",
+        lazy="select",
+        back_populates="modules",
+    )
+    audiences = db.relationship(
+        "Audiences",
+        secondary="module_audience_access",
+        lazy="select",
+        viewonly=True,
+        back_populates="modules",
+    )
+
     def __init__(self, *args, **kwargs):
         super(Modules, self).__init__(**kwargs)
 
@@ -1259,6 +1311,21 @@ class ModuleAudienceAccess(db.Model):
 
     __table_args__ = (
         db.UniqueConstraint("module_id", "audience_id", name="uq_module_audience"),
+    )
+
+
+class ModuleChallenges(db.Model):
+    __tablename__ = "module_challenges"
+    id = db.Column(db.Integer, primary_key=True)
+    module_id = db.Column(
+        db.Integer, db.ForeignKey("modules.id", ondelete="CASCADE"), nullable=False
+    )
+    challenge_id = db.Column(
+        db.Integer, db.ForeignKey("challenges.id", ondelete="CASCADE"), nullable=False
+    )
+
+    __table_args__ = (
+        db.UniqueConstraint("module_id", "challenge_id", name="uq_module_challenge"),
     )
 
 
