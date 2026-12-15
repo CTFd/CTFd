@@ -222,20 +222,23 @@ class Submission(Resource):
             submission = solve
 
         elif submission_type == "incorrect":
-            submission_id = submission.id
-            existing_solve = Solves.query.filter_by(id=submission_id).first()
+            fail = Fails(
+                challenge_id=submission.challenge_id,
+                user_id=submission.user_id,
+                team_id=submission.team_id,
+                ip=submission.ip,
+                provided=submission.provided,
+                date=submission.date,
+            )
 
-            if existing_solve:
-                db.session.delete(existing_solve)
-
-            submission.type = "incorrect"
+            db.session.add(fail)
+            db.session.delete(submission)
             db.session.commit()
 
-            if existing_solve:
-                clear_standings()
-                clear_challenges()
+            clear_standings()
+            clear_challenges()
 
-            submission = Fails.query.filter_by(id=submission_id).first()
+            submission = fail
 
         schema = SubmissionSchema()
         response = schema.dump(submission)
