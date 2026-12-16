@@ -86,6 +86,7 @@ CTFd/plugins/*
 !CTFd/plugins/challenges/
 !CTFd/plugins/dynamic_challenges/
 !CTFd/plugins/flags/
+!CTFd/plugins/igt_firstblood/
 !CTFd/plugins/*.py
 
 # non-default themes
@@ -93,3 +94,15 @@ CTFd/themes/*
 !CTFd/themes/admin/
 !CTFd/themes/core/
 !CTFd/themes/core-deprecated/
+!CTFd/themes/igt/
+CTFd/themes/igt/node_modules/
+# IGT design sources: keep the scripts, not their renders (copies live in the theme)
+design/landing/out/
+design/motion/*.ecproj
+design/motion/*.webm
+design/motion/*.png
+!CTFd/plugins/igt_keepers/
+!CTFd/plugins/igt_gramophone/
+design/vibrant/out/
+# local editor and agent settings
+.claude/

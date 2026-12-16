@@ -1,0 +1,1071 @@
+// ---------- the map page ----------
+
+.page-map {
+  overflow: hidden;
+  height: 100vh;
+  height: 100dvh;
+  padding-top: 0;
+
+  main {
+    position: relative;
+    height: 100dvh;
+  }
+}
+
+.board {
+  position: absolute;
+  inset: 0;
+
+  &[data-view="list"] {
+    position: relative;
+    inset: auto;
+    min-height: 100dvh;
+  }
+}
+
+.page-map:has(.board[data-view="list"]) {
+  overflow: auto;
+  height: auto;
+
+  main {
+    height: auto;
+  }
+}
+
+.board-errors {
+  position: absolute;
+  z-index: 30;
+  top: calc(var(--nav-h) + 1rem);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, 90vw);
+}
+
+.board-map {
+  position: absolute;
+  inset: 0;
+}
+
+.board-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--sea);
+  z-index: 5;
+}
+
+.loading-plate {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 1.2rem;
+  background: var(--cream);
+  border: var(--line);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 1.3rem;
+
+  .dots {
+    display: inline-flex;
+    gap: 4px;
+
+    i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ink);
+      animation: dot-bounce 0.9s var(--ease) infinite;
+
+      &:nth-child(2) {
+        animation-delay: 0.12s;
+      }
+
+      &:nth-child(3) {
+        animation-delay: 0.24s;
+      }
+    }
+  }
+}
+
+@keyframes dot-bounce {
+  40% {
+    transform: translateY(-6px);
+  }
+}
+
+.map-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+  background: var(--sea-deep);
+
+  &.is-dragging {
+    cursor: grabbing;
+  }
+
+  &:focus-visible {
+    box-shadow: inset 0 0 0 4px var(--sun);
+  }
+
+  // No WebGL: a flat sea, and the buttons draw their own flags.
+  &.no-gl {
+    background-color: var(--sea-2);
+    background-image: radial-gradient(rgba(255, 255, 255, 0.18) 1.5px, transparent 1.7px);
+    background-size: 26px 26px;
+  }
+}
+
+.map-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.map-roads {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+
+  path {
+    fill: none;
+    stroke: var(--paper);
+    stroke-width: 3;
+    stroke-dasharray: 2 9;
+    stroke-linecap: round;
+    filter: drop-shadow(1.5px 1.5px 0 var(--ink));
+  }
+}
+
+.map-regions,
+.map-sites {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+// ---------- island name ribbons ----------
+
+.region-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 0.55rem;
+  padding: 0.25rem 0.55rem 0.3rem 0.75rem;
+  white-space: nowrap;
+  background: var(--paper);
+  border: var(--line);
+  border-left: 10px solid var(--tint, var(--ink));
+  border-radius: 10px;
+  box-shadow: var(--shadow-sm);
+  transform-origin: 50% 50%;
+  transition: opacity var(--t-mid);
+
+  .rl-kicker {
+    grid-column: 1 / -1;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    line-height: 1.1;
+  }
+
+  .rl-name {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 1.35rem;
+    line-height: 1.05;
+    color: var(--ink);
+  }
+
+  .rl-meta {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 0.9rem;
+    padding: 0 0.45rem;
+    border-radius: 6px;
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  &.is-complete {
+    background: var(--sun);
+
+    .rl-meta {
+      background: var(--grass);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+    }
+  }
+}
+
+.map-stage[data-zoom="near"] .region-label {
+  opacity: 0.55;
+}
+
+// ---------- flags: the 3D flag is the picture, this is the button ----------
+
+.site {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: none;
+  will-change: transform;
+  z-index: 1;
+  outline: none !important;
+
+  &.is-off {
+    visibility: hidden;
+  }
+
+  .site-hit {
+    position: absolute;
+    left: -10px;
+    bottom: -6px;
+    width: calc(var(--fh, 40px) * 0.6 + 18px);
+    height: calc(var(--fh, 40px) + 8px);
+    border-radius: 10px;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  &:focus-visible .site-hit {
+    outline: 3px solid var(--sun) !important;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 6px var(--ink);
+  }
+
+  .site-mark {
+    display: none;
+  }
+
+  .site-label {
+    position: absolute;
+    left: calc(var(--fh, 40px) * 0.6 + 6px);
+    bottom: calc(var(--fh, 40px) - 20px);
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.1rem 0.25rem 0.1rem 0.5rem;
+    background: var(--paper);
+    border: var(--line-thin);
+    border-radius: 9px;
+    box-shadow: 2px 2px 0 var(--ink);
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateY(4px) scale(0.92);
+    transform-origin: 0 100%;
+    transition: opacity var(--t-fast), transform var(--t-mid) var(--spring);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  &.label-on .site-label {
+    opacity: 1;
+    transform: none;
+  }
+
+  .site-name {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 1.02rem;
+    line-height: 1.2;
+    color: var(--ink);
+  }
+
+  .site-pts {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 0.85rem;
+    padding: 0 0.35rem;
+    border-radius: 6px;
+    background: var(--sun);
+    border: 2px solid var(--ink);
+    line-height: 1.25;
+  }
+
+  &:hover,
+  &:focus-visible {
+    z-index: 3;
+
+    .site-label {
+      opacity: 1;
+      transform: translateY(-2px) scale(1.06);
+    }
+  }
+
+  &.is-solved .site-label {
+    background: #fff1c4;
+  }
+
+  &.has-blood .site-name::after {
+    content: "1st";
+    margin-left: 0.35rem;
+    padding: 0 0.3rem;
+    font-size: 0.75rem;
+    border-radius: 5px;
+    background: var(--blood);
+    color: var(--paper);
+    border: 2px solid var(--ink);
+    vertical-align: 1px;
+  }
+
+  &.blood-mine .site-name::after {
+    background: var(--sun);
+    color: var(--ink);
+  }
+
+  &.is-locked,
+  &.is-anon {
+    .site-label {
+      background: var(--fog);
+      border-style: dashed;
+      color: var(--fog-ink);
+    }
+
+    .site-name {
+      color: var(--fog-ink);
+    }
+
+    .site-pts {
+      display: none;
+    }
+
+    .site-hit {
+      cursor: not-allowed;
+    }
+  }
+
+  &.is-dim {
+    .site-label {
+      opacity: 0.25 !important;
+    }
+  }
+
+  &.is-denied .site-label,
+  &.is-denied .site-hit {
+    animation: site-deny 360ms var(--ease);
+  }
+}
+
+@keyframes site-deny {
+  25% {
+    transform: translateX(-5px);
+  }
+
+  75% {
+    transform: translateX(5px);
+  }
+}
+
+// Flat fallback: draw the flag with CSS.
+.no-gl .site {
+  .site-mark {
+    display: block;
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 3px;
+    height: 30px;
+    background: var(--ink);
+
+    &::after {
+      content: "";
+      position: absolute;
+      left: 3px;
+      top: 0;
+      width: 20px;
+      height: 13px;
+      background: var(--paper);
+      border: 2px solid var(--ink);
+      clip-path: polygon(0 0, 100% 0, 78% 50%, 100% 100%, 0 100%);
+    }
+  }
+
+  &.is-solved .site-mark::after {
+    background: var(--sun);
+  }
+
+  &.is-locked .site-mark,
+  &.is-anon .site-mark {
+    opacity: 0.4;
+  }
+}
+
+// ---------- HUD plates ----------
+
+.board-head {
+  position: absolute;
+  z-index: 20;
+  top: calc(var(--nav-h) + 0.6rem);
+  left: 1.25rem;
+  right: 1.25rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+}
+
+.crew {
+  width: 340px;
+  padding: 0.7rem 0.95rem 0.6rem;
+  transform: rotate(-0.6deg);
+}
+
+.crew-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.crew-name {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 1.6rem;
+  line-height: 1.05;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crew-rank {
+  flex-shrink: 0;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 1rem;
+  padding: 0.05rem 0.55rem;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--sun);
+  text-transform: uppercase;
+}
+
+.xp {
+  margin-top: 0.5rem;
+  height: 18px;
+  border: var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    background: repeating-linear-gradient(-45deg, var(--sun) 0 10px, var(--sun-2) 10px 20px);
+    border-right: var(--line);
+    transition: width 900ms var(--spring);
+    animation: xp-roll 1.2s linear infinite;
+    background-size: 28.28px 28.28px;
+  }
+}
+
+@keyframes xp-roll {
+  to {
+    background-position: 28.28px 0;
+  }
+}
+
+.crew-meta {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.4rem;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.coin {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--sun);
+  border: 2px solid var(--ink);
+  font-size: 0.7rem;
+  font-style: normal;
+  vertical-align: -4px;
+  margin-right: 0.3rem;
+}
+
+.board-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  height: 46px;
+  min-width: 280px;
+  padding: 0 0.3rem 0 0.3rem;
+  border-radius: 12px;
+  transition: box-shadow var(--t-fast);
+
+  &:focus-within {
+    box-shadow: var(--shadow), 0 0 0 4px var(--sun);
+  }
+
+  .search-key {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: var(--line-thin);
+    border-radius: 8px;
+    background: var(--paper);
+    font-family: var(--display);
+    font-weight: 800;
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+
+  input {
+    flex: 1;
+    background: none;
+    border: 0;
+    outline: none;
+    color: var(--ink);
+    padding: 0 0.65rem !important;
+    font-weight: 700;
+    font-size: 1rem;
+    height: 40px !important;
+    min-width: 0;
+
+    &::placeholder {
+      color: var(--ink-3);
+    }
+  }
+}
+
+.seg {
+  display: flex;
+  align-items: center;
+  height: 46px;
+  padding: 0.25rem;
+  gap: 0.2rem;
+  border-radius: 12px;
+
+  button {
+    height: 100%;
+    padding: 0 0.9rem;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--ink);
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 1.05rem;
+
+    &[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--sun);
+    }
+
+    &:hover:not([aria-pressed="true"]) {
+      background: var(--cream-2);
+    }
+  }
+}
+
+.legend {
+  position: absolute;
+  z-index: 20;
+  left: 1.25rem;
+  bottom: 1.25rem;
+  width: 250px;
+  padding: 0.7rem 0.8rem 0.6rem;
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  li button {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 14px 1fr auto;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.22rem 0.35rem;
+    background: none;
+    border: 0;
+    border-radius: 8px;
+    color: var(--ink);
+    text-align: left;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 1.05rem;
+
+    &:hover {
+      background: var(--cream-2);
+    }
+
+    &.is-complete .lg-count {
+      background: var(--grass);
+    }
+  }
+}
+
+.legend-title {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 0.85rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  margin: 0 0 0.3rem 0.35rem;
+}
+
+.lg-chip {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 2px solid var(--ink);
+  flex-shrink: 0;
+}
+
+.lg-count {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 0.85rem;
+  padding: 0 0.4rem;
+  border-radius: 6px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+}
+
+.legend-keys {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem 0.6rem;
+  margin: 0.5rem 0 0;
+  padding: 0.5rem 0.35rem 0;
+  border-top: 2px dashed rgba(27, 22, 48, 0.25);
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 0.95rem;
+
+  div {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  dt,
+  dd {
+    margin: 0;
+    font-weight: 700;
+  }
+}
+
+.legend-note {
+  margin: 0.35rem 0.35rem 0;
+  font-size: 1.15rem;
+  line-height: 1.1;
+  color: var(--sea);
+  transform: rotate(-2deg);
+}
+
+.key-flag {
+  display: block;
+  width: 18px;
+  height: 13px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  clip-path: polygon(0 0, 100% 0, 76% 50%, 100% 100%, 0 100%);
+  position: relative;
+
+  &.is-solved {
+    background: var(--sun);
+  }
+
+  &.is-blood {
+    background: var(--blood);
+  }
+}
+
+// clip-path eats the border, so the flag keys draw their outline as a shadow layer.
+.key-flag {
+  border: 0;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.key-cloud {
+  display: block;
+  width: 20px;
+  height: 12px;
+  border-radius: 8px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  box-shadow: inset -4px -3px 0 #dfe6f7;
+}
+
+.map-hint {
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  bottom: 1.4rem;
+  transform: translateX(-50%);
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 1.05rem;
+  letter-spacing: 0.03em;
+  color: var(--paper);
+  text-shadow: 2px 2px 0 var(--ink);
+  white-space: nowrap;
+  pointer-events: none;
+
+  kbd {
+    margin: 0 0.15rem 0 0.25rem;
+    text-shadow: none;
+  }
+}
+
+.map-hud {
+  position: absolute;
+  z-index: 20;
+  right: 1.25rem;
+  bottom: 1.25rem;
+}
+
+.hud-zoom {
+  display: flex;
+  flex-direction: column;
+  padding: 0.25rem;
+  gap: 0.25rem;
+  border-radius: 14px;
+
+  button {
+    width: 42px;
+    height: 42px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 1.5rem;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+
+    &:hover {
+      background: var(--sun);
+    }
+
+    &:active {
+      transform: translateY(1px);
+    }
+  }
+
+  svg {
+    width: 20px;
+    height: 20px;
+
+    path {
+      fill: none;
+      stroke: var(--ink);
+      stroke-width: 2.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+}
+
+@media (max-width: 1100px) {
+  .map-hint {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .board-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.6rem;
+  }
+
+  .crew {
+    width: auto;
+    transform: none;
+    padding: 0.5rem 0.8rem;
+  }
+
+  .crew-name {
+    font-size: 1.3rem;
+  }
+
+  .legend {
+    display: none !important;
+  }
+
+  .search {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .board-tools {
+    width: 100%;
+  }
+}
+
+// ---------- arriving from the landing's fly-in ----------
+// The landing's last frame, held over the board until it has drawn the same
+// picture; the HUD plates then drop in.
+
+.swoop-still {
+  position: fixed;
+  inset: 0;
+  z-index: 1035;
+  background-size: 100% 100%;
+  pointer-events: none;
+  transition: opacity 600ms ease;
+
+  &.is-gone {
+    opacity: 0;
+  }
+}
+
+.swoop-arrive .board-loading {
+  display: none !important;
+}
+
+// A class, not :has(): a :has() on <html> re-checks the page on every node
+// the board adds, which cost seconds while it built.
+// Plain class selectors only: a sibling (~) or :has() rule here makes every
+// node the board inserts restyle the page, which cost seconds.
+.swoop-hud .board-head > *,
+.swoop-hud .legend,
+.swoop-hud .hud-zoom {
+  animation: hud-drop 560ms var(--spring) both;
+}
+
+.swoop-hud .board-head > :nth-child(2) {
+  animation-delay: 80ms;
+}
+
+.swoop-hud .board-head > :nth-child(3) {
+  animation-delay: 160ms;
+}
+
+@keyframes hud-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.94);
+  }
+}
+
+// ---------- island view ----------
+// One island raised in perspective; its challenges are numbered checkpoints
+// on a trail. Other islands' flags and every island ribbon step back.
+
+.site .site-step,
+.site .site-holder {
+  display: none;
+}
+
+.map-stage.is-island {
+  .map-regions {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .site .site-step {
+    display: grid;
+    place-items: center;
+    min-width: 1.45rem;
+    height: 1.45rem;
+    margin-left: -0.25rem;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--sun);
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 0.85rem;
+    line-height: 1;
+  }
+
+  .site.is-solved .site-step {
+    background: var(--sun);
+    color: var(--ink);
+    border: 2px solid var(--ink);
+  }
+
+  // The team whose keeper holds this flag, hanging under the label.
+  .site.has-blood .site-holder:not(:empty) {
+    display: block;
+    position: absolute;
+    top: calc(100% + 3px);
+    left: 0.6rem;
+    max-width: 11rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0.05rem 0.45rem 0.1rem;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    background: var(--blood);
+    color: var(--paper);
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 0.72rem;
+    line-height: 1.25;
+    box-shadow: 2px 2px 0 var(--ink);
+
+    &::before {
+      content: "held by ";
+      font-weight: 600;
+      opacity: 0.85;
+    }
+  }
+
+  .site.blood-mine .site-holder {
+    background: var(--sun);
+    color: var(--ink);
+  }
+}
+
+.map-regions {
+  transition: opacity var(--t-mid);
+}
+
+.map-roads {
+  .trail-ink {
+    stroke: var(--ink);
+    stroke-width: 9;
+    stroke-dasharray: none;
+    stroke-linejoin: round;
+    filter: none;
+    opacity: 0.85;
+  }
+
+  .trail {
+    stroke: var(--paper);
+    stroke-width: 4;
+    stroke-dasharray: 1 10;
+    filter: none;
+  }
+
+  .trail-done {
+    stroke: var(--sun);
+    stroke-width: 5;
+    stroke-dasharray: none;
+    stroke-linejoin: round;
+    filter: none;
+  }
+}
+
+.island-card {
+  position: absolute;
+  left: 50%;
+  bottom: 2.4rem;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+  padding: 0.55rem 0.6rem 0.55rem 1rem;
+  background: var(--cream);
+  border: var(--line);
+  border-left: 12px solid var(--tint, var(--sun));
+  border-radius: var(--r);
+  box-shadow: var(--shadow);
+  transform: translate(-50%, 160%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform var(--t-mid) var(--spring), opacity var(--t-fast);
+
+  .is-island > & {
+    transform: translate(-50%, 0) rotate(-1deg);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .ic-kicker {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+
+  .ic-name {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 1.6rem;
+    line-height: 1;
+    color: var(--ink);
+  }
+
+  .ic-meta {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 0.95rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 8px;
+    background: var(--ink);
+    color: var(--sun);
+    white-space: nowrap;
+  }
+
+  .ic-back {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 1.05rem;
+    padding: 0.35rem 0.85rem;
+    border: var(--line-thin);
+    border-radius: 10px;
+    background: var(--sun);
+    color: var(--ink);
+    box-shadow: 2px 2px 0 var(--ink);
+    white-space: nowrap;
+
+    &:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    &:active {
+      transform: translate(2px, 2px);
+      box-shadow: none;
+    }
+  }
+}
+
+.legend button.is-here {
+  background: var(--ink);
+  color: var(--sun);
+
+  .lg-count {
+    color: var(--ink);
+  }
+}

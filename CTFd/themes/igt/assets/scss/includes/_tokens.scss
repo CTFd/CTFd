@@ -1,0 +1,52 @@
+// Archipelago game UI. Cream plates with a 3px ink outline and a hard
+// offset shadow; saturated sea, sun and island colours; no blur, no glass,
+// no gradients on controls.
+
+:root,
+[data-bs-theme] {
+  --ink: #1b1630;
+  --ink-2: #4a4560;
+  --ink-3: #7b7690;
+  --cream: #fff4dc;
+  --cream-2: #fbe9c4;
+  --paper: #fffaf0;
+  --sand: #f6d58e;
+  --sun: #ffc93c;
+  --sun-2: #ffb21f;
+  --blood: #ff3b4e;
+  --blood-2: #d92639;
+  --sea: #1f5f8b;
+  --sea-2: #2b86b3;
+  --sea-deep: #164a70;
+  --lagoon: #62d3d0;
+  --grass: #3fae6a;
+  --volcano: #e2553a;
+  --fog: #e8eef5;
+  --fog-ink: #6b7690;
+
+  --line: 3px solid var(--ink);
+  --line-thin: 2px solid var(--ink);
+  --r: 14px;
+  --r-sm: 10px;
+  --shadow: 4px 4px 0 var(--ink);
+  --shadow-sm: 3px 3px 0 var(--ink);
+  --shadow-lg: 6px 6px 0 var(--ink);
+
+  --display: "Barlow Condensed", "Arial Narrow", "Segoe UI", system-ui, sans-serif;
+  --sans: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --hand: "Caveat", "Segoe Print", "Comic Sans MS", cursive;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  --nav-h: 76px;
+  --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --t-fast: 140ms;
+  --t-mid: 320ms;
+
+  color-scheme: light;
+}
+
+[data-calm="1"] {
+  --t-fast: 0ms;
+  --t-mid: 0ms;
+}

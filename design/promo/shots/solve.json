@@ -1,0 +1,12 @@
+[
+  { "t": 0.2, "do": "cursor", "show": true, "at": [1380, 760] },
+  { "t": 0.4, "do": "move", "to": { "sel": ".region-label", "text": "Networking", "dy": 40 }, "dur": 0.9 },
+  { "t": 1.5, "do": "click" },
+  { "t": 3.6, "do": "move", "to": { "sel": ".site", "text": "Handshake Inlet", "dy": -6 }, "dur": 0.7 },
+  { "t": 4.5, "do": "click" },
+  { "t": 5.6, "do": "move", "to": "#challenge-input", "dur": 0.6 },
+  { "t": 6.3, "do": "click" },
+  { "t": 6.5, "do": "type", "text": "IGT{the_tide_turns}", "cps": 15 },
+  { "t": 8.0, "do": "move", "to": "#challenge-submit", "dur": 0.4 },
+  { "t": 8.5, "do": "key", "key": "Enter" }
+]

@@ -1,0 +1,17 @@
+{% macro off_map(code, title, line, detail=None) %}
+<div class="off-map">
+  <svg class="lost-isle" viewBox="0 0 240 130" aria-hidden="true">
+    <ellipse class="shallows" cx="120" cy="104" rx="108" ry="20"/>
+    <path class="land" d="M38 104c18-30 46-44 82-44s64 14 82 44z"/>
+    <path class="pole" d="M118 100V30"/>
+    <path class="cloth" d="M121 32h44l-11 13 11 13h-44z"/>
+    <text class="q" x="138" y="52">?</text>
+    <path class="wave" d="M20 122q8-6 16 0t16 0M184 122q8-6 16 0t16 0"/>
+  </svg>
+  <p class="code">{{ code }} · {% trans %}Off the chart{% endtrans %}</p>
+  <h1>{{ title }}</h1>
+  <p>{{ line }}</p>
+  {% if detail %}<p class="mono">{{ detail }}</p>{% endif %}
+  <a class="btn btn-primary mt-3" href="{{ url_for('challenges.listing') }}">{% trans %}Sail back to the map{% endtrans %}</a>
+</div>
+{% endmacro %}

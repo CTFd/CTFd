@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% from "errors/_off_map.html" import off_map %}
+
+{% block body_class %}page-error{% endblock %}
+
+{% block content %}
+  {{ off_map("404", _("No island here"), _("This page is not on any chart. The link may be old or mistyped.")) }}
+{% endblock %}

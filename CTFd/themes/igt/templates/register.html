@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block body_class %}page-auth{% endblock %}
+
+{% block content %}
+  <div class="station">
+    <svg class="station-mark" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="10.25"/>
+      <path d="M12 3.2 14.1 12 12 20.8 9.9 12Z" class="needle"/>
+      <path d="M3.2 12H6M18 12h2.8M12 1v2.2M12 20.8V23"/>
+    </svg>
+    <p class="eyebrow">{{ Configs.ctf_name }} · {% trans %}New crew member{% endtrans %}</p>
+    <h1>{% trans %}Register{% endtrans %}</h1>
+    <p class="station-sub">{% trans %}One account per person. You create or join a team next.{% endtrans %}</p>
+
+    {% include "components/errors.html" %}
+
+    {% if integrations.mlc() %}
+      <a class="btn btn-outline-secondary w-100" href="{{ url_for('auth.oauth_login') }}">
+        Login with Major League Cyber
+      </a>
+      <hr>
+    {% endif %}
+
+    {% with form = Forms.auth.RegistrationForm() %}
+      {% from "macros/forms.html" import render_extra_fields %}
+
+      <form method="post" accept-charset="utf-8" role="form">
+        <div class="mb-3">
+          {{ form.name.label(class="form-label") }}
+          {{ form.name(class="form-control", value=name, autocomplete="username", autofocus=True) }}
+          <small class="form-text">{% trans %}Your username on the site{% endtrans %}</small>
+        </div>
+
+        <div class="mb-3">
+          {{ form.email.label(class="form-label") }}
+          {{ form.email(class="form-control", value=email, autocomplete="email") }}
+          <small class="form-text">{% trans %}Never shown to the public{% endtrans %}</small>
+        </div>
+
+        <div class="mb-3">
+          {{ form.password.label(class="form-label") }}
+          {{ form.password(class="form-control", value=password, autocomplete="new-password") }}
+          <small class="form-text">{% trans %}Password used to log into your account{% endtrans %}</small>
+        </div>
+
+        {{ form.nonce() }}
+
+        {{ render_extra_fields(form.extra) }}
+
+        {{ form.submit(class="btn btn-primary mt-2", value=_("Create account")) }}
+
+        {% if Configs.tos_or_privacy %}
+          <p class="form-text mt-3">
+            {% trans trimmed privacy_link=Configs.privacy_link, tos_link=Configs.tos_link %}
+            By registering, you agree to the
+            <a href="{{ privacy_link }}" target="_blank">privacy policy</a>
+            and <a href="{{ tos_link }}" target="_blank">terms of service</a>
+            {% endtrans %}
+          </p>
+        {% endif %}
+      </form>
+    {% endwith %}
+
+    <div class="station-foot">
+      <span>{% trans %}Already registered?{% endtrans %}</span>
+      <a href="{{ url_for('auth.login') }}">{% trans %}Log in{% endtrans %}</a>
+    </div>
+  </div>
+{% endblock %}

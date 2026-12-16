@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IGT CTF first-blood keepers: concept</title>
+<!--
+  Concept sheet for first-blood keepers, rendered from the theme's own modules
+  (map/keeper.js, map/world3d.js) with made-up teams and categories.
+  Render headless (see README.md): --window-size=1600,2000 keepers.html
+-->
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../CTFd/themes/igt/node_modules/three/build/three.module.js",
+    "three/addons/": "../../CTFd/themes/igt/node_modules/three/examples/jsm/"
+  }
+}
+</script>
+<link rel="stylesheet" href="../../CTFd/themes/igt/node_modules/@fontsource/barlow-condensed/800.css">
+<link rel="stylesheet" href="../../CTFd/themes/igt/node_modules/@fontsource/barlow/500.css">
+<link rel="stylesheet" href="../../CTFd/themes/igt/node_modules/@fontsource/caveat/700.css">
+<style>
+  :root { --ink: #2a2230; --paper: #fff4dc; --sun: #ffc93c; --blood: #ff3b4e; --sea: #164a70; }
+  html, body { margin: 0; background: var(--sea); color: var(--ink); font-family: Barlow, sans-serif; }
+  .sheet { width: 1600px; padding: 40px 0 48px; }
+  header { margin: 0 56px 28px; display: flex; align-items: end; gap: 24px; color: var(--paper); }
+  h1 { margin: 0; font: 800 64px/0.95 "Barlow Condensed"; letter-spacing: 0.5px; }
+  header p { margin: 0 0 6px; max-width: 640px; font-size: 19px; line-height: 1.4; opacity: 0.92; }
+  .panel { position: relative; margin: 0 40px 28px; border: 4px solid var(--ink); border-radius: 22px; overflow: hidden; box-shadow: 6px 6px 0 var(--ink); background: var(--paper); }
+  .panel canvas { display: block; }
+  .tag { position: absolute; left: 22px; top: 18px; padding: 4px 14px 6px; background: var(--ink); color: var(--sun); font: 800 22px "Barlow Condensed"; border-radius: 10px; letter-spacing: 0.5px; }
+  .names { position: absolute; left: 0; right: 0; bottom: 18px; display: flex; }
+  .names div { flex: 1; text-align: center; font: 800 21px "Barlow Condensed"; }
+  .names small { display: block; font: 500 13px Barlow; opacity: 0.7; letter-spacing: 0.2px; }
+  .note { position: absolute; font: 700 26px Caveat; color: var(--paper); text-shadow: 0 2px 0 var(--ink); }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin: 0 40px; }
+  .card { padding: 18px 22px 20px; background: var(--paper); border: 4px solid var(--ink); border-radius: 18px; box-shadow: 5px 5px 0 var(--ink); }
+  .card h2 { margin: 0 0 6px; font: 800 28px "Barlow Condensed"; }
+  .card p { margin: 0; font-size: 16.5px; line-height: 1.45; }
+  .chip { display: inline-block; padding: 1px 8px 2px; border: 2px solid var(--ink); border-radius: 6px; background: var(--blood); color: var(--paper); font: 800 15px "Barlow Condensed"; box-shadow: 2px 2px 0 var(--ink); }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header>
+    <h1>First blood<br>keepers</h1>
+    <p>Every team gets its own little islander. Take first blood on a challenge and your keeper plants itself at that flag for the rest of the CTF, where every team can see it.</p>
+  </header>
+
+  <div class="panel" style="height:520px"><canvas id="line"></canvas><span class="tag">ONE KEEPER PER TEAM</span><div class="names" id="names"></div></div>
+
+  <div class="panel" style="height:820px"><canvas id="isle"></canvas><span class="tag">ON THE ISLAND</span>
+    <span class="note" style="right:48px;bottom:34px">one keeper is dropping in: a first blood just happened, live</span>
+  </div>
+
+  <div class="row">
+    <div class="card"><h2>Who it is</h2><p>Body, outfit colours, hat, eyes and kit are picked from the team's id, so a team looks the same on every screen and every page. There are 3 bodies × 10 hats × 4 faces × 4 extras × 10×9 colours, all built from code.</p></div>
+    <div class="card"><h2>What everyone sees</h2><p>On the map each held flag has its keeper gripping the pole. Land on an island and the labels say who holds what: <span class="chip">held by Null Pointer</span>. Your own team's tag turns yellow.</p></div>
+    <div class="card"><h2>The live moment</h2><p>When a first blood comes in, every open board sees the team's keeper fall from the sky onto the flag, squash on landing, then hop now and then for the rest of the event.</p></div>
+  </div>
+</div>
+
+<script type="module">
+  import * as THREE from "three";
+  import { buildLayout } from "../../CTFd/themes/igt/assets/js/map/layout.js";
+  import { World, part, kit } from "../../CTFd/themes/igt/assets/js/map/world3d.js";
+  import { keeperGeometry, keeperLook, POLE_X } from "../../CTFd/themes/igt/assets/js/map/keeper.js";
+
+  const TEAMS = ["Null Pointer", "Stack Gulls", "Bit Shifters", "Root Canal", "Packet Rats", "Heap of Trouble", "Segfault Sailors", "Xor Crew", "Little Endians", "Shell Shock"];
+  window.init = { userMode: "teams", teamId: 3, userId: null };
+
+  // ---- lineup ----
+  {
+    const W = 1512, H = 512;
+    const canvas = document.getElementById("line");
+    canvas.style.width = W + "px";
+    canvas.style.height = H + "px";
+    const world = new World(canvas);
+    world.renderer.setClearColor(new THREE.Color("#fff4dc"), 1);
+    world.setSize(W, H, 1.5);
+    const gap = 22;
+    const scene = new THREE.Scene();
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(9, 28), new THREE.MeshBasicMaterial({ color: "#f2dcaa" }));
+    TEAMS.forEach((name, i) => {
+      const id = i + 1;
+      const geo = keeperGeometry(id, { part, kit });
+      const g = new THREE.Group();
+      g.add(new THREE.Mesh(geo.hull, world.flagHull), new THREE.Mesh(geo.fill, world.flagSolid));
+      // A short pole for the hand to hold, with the first-blood pennant.
+      const pole = kit([
+        part(new THREE.CylinderGeometry(0.7, 0.7, 30, 6), "#3b2a35", { x: POLE_X, y: 15 }),
+        part(new THREE.IcosahedronGeometry(1.4, 0), "#ffc93c", { x: POLE_X, y: 30.6 }),
+        part(new THREE.ConeGeometry(2.6, 7, 3), "#ff3b4e", { x: POLE_X + 3.6, y: 25.5, rz: -Math.PI / 2, sz: 0.25 }),
+      ]);
+      g.add(new THREE.Mesh(pole.hull, world.flagHull), new THREE.Mesh(pole.fill, world.flagSolid));
+      g.position.set((i - (TEAMS.length - 1) / 2) * gap, 0, 0);
+      const d = disc.clone();
+      d.rotation.x = -Math.PI / 2;
+      d.position.set(g.position.x + 1, 0.05, 1);
+      scene.add(g, d);
+      const look = keeperLook(id);
+      const el = document.createElement("div");
+      el.innerHTML = `${name}<small>${look.hat} · ${look.eyes} · ${look.extra}</small>`;
+      document.getElementById("names").append(el);
+    });
+    world.setOrbit({ cx: 0, cz: 0, scale: 6.6, tilt: 0.22, yaw: 0, fov: 18, ox: 0, oy: 120 }, W, H, 1.5);
+    world.renderer.render(scene, world.view);
+  }
+
+  // ---- island ----
+  {
+    const W = 1512, H = 812;
+    const cats = ["Web", "Pwn", "Crypto", "Reverse", "Forensics", "Misc", "Hardware"];
+    const challenges = [];
+    let id = 1;
+    cats.forEach((cat, ci) => {
+      for (let k = 0; k < 5 + (ci % 2); k++) {
+        challenges.push({ id, name: `${cat} ${k + 1}`, category: cat, value: 100 + ((id * 37) % 5) * 100,
+          solves: 3 + (id % 9), solved_by_me: (id * 7) % 5 === 0, type: "standard", tags: [] });
+        id++;
+      }
+    });
+    const layout = buildLayout(challenges, {});
+    const canvas = document.getElementById("isle");
+    canvas.style.width = W + "px";
+    canvas.style.height = H + "px";
+    const world = new World(canvas);
+    world.build(layout);
+    world.setSize(W, H, 1.25);
+    const region = layout.regions.find(r => r.name === "Pwn");
+    const mine = layout.sites.filter(s => s.region === region);
+    const holders = [1, 3, 8, 3, 5, 2];
+    const bloods = new Map();
+    mine.forEach((s, i) => bloods.set(s.id, { account_id: holders[i % holders.length], name: TEAMS[holders[i % holders.length] - 1] }));
+    world.setSites(layout.sites, { bloods: new Map(), me: 3, dim: new Set() });
+    world.setSites(layout.sites, { bloods, me: 3, dim: new Set() });
+    // The live one: still in the air.
+    const live = mine[mine.length - 1];
+    const R = region.R || region.reach;
+    const tilt = (37 * Math.PI) / 180;
+    world.setFocus(region.x, region.y, R, 1.7, 1);
+    const scale = 1.3 * Math.min((W * 0.8) / (2.3 * R), (H - 160) / (2.3 * R * Math.sin(tilt) + (region.peak || 30) * 1.7 * Math.cos(tilt)));
+    world.setOrbit({ cx: region.x, cz: region.y, scale, tilt, yaw: -0.32, fov: 34, ox: -40, oy: 40 }, W, H, 1.25);
+    for (const [sid, k] of world.keeperBy) k.drop = sid === live.id ? 0.3 : 1;
+    world.render(3.1, 0, false);
+  }
+  document.title = "ready";
+</script>
+</body>
+</html>
