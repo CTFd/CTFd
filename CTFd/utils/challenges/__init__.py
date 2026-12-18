@@ -6,6 +6,7 @@ from sqlalchemy.sql import and_, false, or_, true
 
 from CTFd.cache import cache
 from CTFd.models import Challenges, Ratings, Solves, Submissions, Users, db
+from CTFd.schemas.modules import ModuleSchema
 from CTFd.schemas.submissions import SubmissionSchema
 from CTFd.schemas.tags import TagSchema
 from CTFd.utils import get_config
@@ -23,7 +24,7 @@ ChallengeFields = [
     "tags",
     "requirements",
     "position",
-    "module_id",
+    "modules",
 ]
 Challenge = namedtuple(
     "Challenge",
@@ -60,6 +61,7 @@ def get_all_challenges(admin=False, field=None, q=None, **query_args):
         )
     )
     tag_schema = TagSchema(view="user", many=True)
+    module_schema = ModuleSchema(view="user", many=True)
 
     results = []
     for c in chal_q:
@@ -72,7 +74,7 @@ def get_all_challenges(admin=False, field=None, q=None, **query_args):
             tags=tag_schema.dump(c.tags).data,
             requirements=c.requirements,
             position=c.position,
-            module_id=c.module_id,
+            modules=module_schema.dump(c.modules).data,
         )
         results.append(ct)
     return results
@@ -103,7 +105,7 @@ def get_solves_for_challenge_id(challenge_id, freeze=False):
     results = []
 
     for solve in solves:
-        # Seperate out the account name and the Solve object from the SQLAlchemy tuple
+        # Separate out the account name and the Solve object from the SQLAlchemy tuple
         solve, account_name = solve
         results.append(
             {

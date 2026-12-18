@@ -184,30 +184,65 @@ function setupMemberSearch() {
   const endpoint =
     window.USER_MODE === "teams" ? "/api/v1/teams" : "/api/v1/users";
   let searchTimer = null;
+  let results = [];
+  let activeIdx = -1;
+
+  function selectAccount(it) {
+    searchInput.val(it.name);
+    accountField.val(it.id);
+    submitBtn.prop("disabled", false);
+    suggestions.hide();
+    hint.text("Will add: " + it.name + " (#" + it.id + ")");
+  }
+
+  function highlight(idx) {
+    activeIdx = idx;
+    suggestions.children().each(function (i) {
+      $(this).toggleClass("active", i === idx);
+    });
+    const el = suggestions.children().get(idx);
+    if (el) el.scrollIntoView({ block: "nearest" });
+  }
 
   function renderSuggestions(items) {
     suggestions.empty();
+    results = items;
+    activeIdx = -1;
     if (!items.length) {
       suggestions.hide();
       hint.text("No matches.");
       return;
     }
-    items.forEach((it) => {
+    items.forEach((it, idx) => {
       const li = $("<li>")
         .addClass("list-group-item list-group-item-action")
         .css("cursor", "pointer")
         .text(it.name + " (#" + it.id + ")")
-        .on("click", function () {
-          searchInput.val(it.name);
-          accountField.val(it.id);
-          submitBtn.prop("disabled", false);
-          suggestions.hide();
-          hint.text("Will add: " + it.name + " (#" + it.id + ")");
-        });
+        .on("mouseenter", () => highlight(idx))
+        .on("click", () => selectAccount(it));
       suggestions.append(li);
     });
     suggestions.show();
+    highlight(0);
   }
+
+  searchInput.on("keydown", function (event) {
+    if (!suggestions.is(":visible") || !results.length) return;
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      highlight(Math.min(activeIdx + 1, results.length - 1));
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      highlight(Math.max(activeIdx - 1, 0));
+    } else if (event.key === "Enter") {
+      if (activeIdx >= 0) {
+        event.preventDefault();
+        selectAccount(results[activeIdx]);
+      }
+    } else if (event.key === "Escape") {
+      suggestions.hide();
+    }
+  });
 
   searchInput.on("input", function () {
     accountField.val("");

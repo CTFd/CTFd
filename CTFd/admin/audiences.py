@@ -1,9 +1,8 @@
 from flask import render_template, request
-from sqlalchemy.orm import joinedload
+from sqlalchemy.orm import joinedload, selectinload
 
 from CTFd.admin import admin
-from CTFd.models import AudienceMembers, Audiences, ModuleAudienceAccess, Modules
-from CTFd.utils import config as ctf_config
+from CTFd.models import AudienceMembers, Audiences, Modules
 from CTFd.utils.decorators import admins_only
 
 
@@ -31,28 +30,18 @@ def audiences_new():
 @admin.route("/admin/audiences/<int:audience_id>")
 @admins_only
 def audiences_detail(audience_id):
-    audience = Audiences.query.filter_by(id=audience_id).first_or_404()
-    members = (
-        AudienceMembers.query.filter_by(audience_id=audience_id)
-        .options(joinedload(AudienceMembers.user), joinedload(AudienceMembers.team))
-        .all()
-    )
-    linked_modules = (
-        Modules.query.join(
-            ModuleAudienceAccess, ModuleAudienceAccess.module_id == Modules.id
+    audience = (
+        Audiences.query.filter_by(id=audience_id)
+        .options(
+            selectinload(Audiences.members).options(
+                joinedload(AudienceMembers.user), joinedload(AudienceMembers.team)
+            )
         )
-        .filter(ModuleAudienceAccess.audience_id == audience_id)
-        .all()
+        .first_or_404()
     )
-    # All modules, for the link-picker (annotate which are already linked)
-    linked_module_ids = {m.id for m in linked_modules}
-    all_modules = Modules.query.order_by(Modules.name.asc()).all()
+    modules = Modules.query.order_by(Modules.name.asc()).all()
     return render_template(
         "admin/audiences/audience.html",
         audience=audience,
-        members=members,
-        linked_modules=linked_modules,
-        linked_module_ids=linked_module_ids,
-        all_modules=all_modules,
-        user_mode=ctf_config.user_mode(),
+        modules=modules,
     )

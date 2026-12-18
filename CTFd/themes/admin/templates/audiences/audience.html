@@ -51,10 +51,10 @@
 			<h3>Linked Modules</h3>
 			<p class="text-muted">Members of this audience gain access to challenges in these modules.</p>
 			<ul class="list-group mb-3">
-				{% for m in linked_modules %}
+				{% for m in audience.modules %}
 				<li class="list-group-item d-flex justify-content-between align-items-center">
 					<a href="{{ url_for('admin.modules_detail', module_id=m.id) }}">{{ m.name }}</a>
-					<button class="btn btn-sm btn-outline-danger" data-unlink-module="{{ m.id }}">Unlink</button>
+					<button class="btn btn-sm btn-outline-danger py-0" data-unlink-module="{{ m.id }}">Unlink</button>
 				</li>
 				{% else %}
 				<li class="list-group-item text-muted">No linked modules.</li>
@@ -64,8 +64,8 @@
 				<div class="input-group">
 					<select class="form-control custom-select" name="module_id" required>
 						<option value="" disabled selected>Select a module&hellip;</option>
-						{% for m in all_modules %}
-							{% if m.id not in linked_module_ids %}
+						{% for m in modules %}
+							{% if m not in audience.modules %}
 								<option value="{{ m.id }}">{{ m.name }}</option>
 							{% endif %}
 						{% endfor %}
@@ -86,12 +86,12 @@
 			<table class="table table-striped border">
 				<thead>
 				<tr>
-					<th>{{ 'Team' if user_mode == 'teams' else 'User' }}</th>
+					<th>{{ 'Team' if Configs.user_mode == UserModeTypes.TEAMS else 'User' }}</th>
 					<th class="text-right"></th>
 				</tr>
 				</thead>
 				<tbody>
-				{% for m in members %}
+				{% for m in audience.members %}
 				<tr>
 					<td>
 						{% if m.user_id %}
@@ -116,7 +116,7 @@
 					<input type="text"
 					       class="form-control"
 					       id="add-member-search"
-					       placeholder="Search {{ 'team' if user_mode == 'teams' else 'user' }} by name&hellip;"
+					       placeholder="Search {{ 'team' if Configs.user_mode == UserModeTypes.TEAMS else 'user' }} by name&hellip;"
 					       required>
 					<div class="input-group-append">
 						<button type="submit" class="btn btn-secondary" id="add-member-submit" disabled>Add member</button>
@@ -133,7 +133,7 @@
 {% block scripts %}
 <script>
 	var AUDIENCE_ID = {{ audience.id }};
-	var USER_MODE = {{ user_mode | tojson }};
+	var USER_MODE = {{ Configs.user_mode | tojson }};
 </script>
 {% endblock %}
 
