@@ -294,6 +294,8 @@ $admin-sidebar-width: var(--admin-sidebar-width, 200px);
           .dropdown-item {
             padding: 0.3rem 2rem;
             color: rgba(255, 255, 255, 0.5);
+            overflow: hidden;
+            text-overflow: ellipsis;
 
             &:hover,
             &:focus {
