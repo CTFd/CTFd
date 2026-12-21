@@ -348,16 +348,8 @@ $admin-sidebar-width: var(--admin-sidebar-width, 200px);
       padding-top: 0;
       margin-left: $admin-sidebar-width;
 
-      .jumbotron {
+      .jumbotron:not(:has(.text-center)) {
         text-align: left;
-
-        .text-center {
-          text-align: left !important;
-        }
-
-        hr {
-          margin-left: 0;
-        }
       }
     }
 
