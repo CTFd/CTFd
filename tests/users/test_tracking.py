@@ -1,4 +1,10 @@
-from CTFd.models import Tracking
+import datetime
+from unittest.mock import patch
+
+from sqlalchemy import update
+
+from CTFd.models import Tracking, db
+from CTFd.utils.user import get_user_recent_tracking
 from tests.helpers import (
     create_ctfd,
     destroy_ctfd,
@@ -85,4 +91,35 @@ def test_tracking_user_agent_exact_match():
                 if t.user_agent == user_agent
             ]
             assert len(tracks) == 1
+    destroy_ctfd(app)
+
+
+def test_tracking_concurrent_update_does_not_fail_request():
+    """Test that a Tracking row updated by a concurrent request doesn't fail the request or drop its update"""
+    app = create_ctfd()
+    with app.app_context():
+        gen_challenge(app.db)
+        stale_date = datetime.datetime(2000, 1, 1)
+
+        def read_then_concurrent_update():
+            recent = get_user_recent_tracking.uncached(user_id=1)
+            with db.engine.begin() as conn:
+                conn.execute(
+                    update(Tracking)
+                    .where(Tracking.user_id == 1)
+                    .values(date=stale_date)
+                )
+            return recent
+
+        with login_as_user(app, "admin") as client:
+            client.get("/admin/challenges")
+            with patch(
+                "CTFd.utils.initialization.get_current_user_recent_tracking",
+                side_effect=read_then_concurrent_update,
+            ):
+                r = client.delete("/api/v1/challenges/1", json="")
+            assert r.status_code == 200
+
+        track = Tracking.query.filter_by(user_id=1, type=None).one()
+        assert track.date != stale_date
     destroy_ctfd(app)
