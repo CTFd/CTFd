@@ -9,6 +9,7 @@ import events from "../compat/events";
 import times from "../compat/times";
 import "../compat/json";
 import styles from "../styles";
+import navbar from "../navbar";
 import { default as helpers } from "../compat/helpers";
 
 dayjs.extend(advancedFormat);
@@ -23,6 +24,7 @@ window.nunjucks = nunjucks;
 window.Howl = Howl;
 
 $(() => {
+  navbar();
   styles();
   times();
   events(CTFd.config.urlRoot);

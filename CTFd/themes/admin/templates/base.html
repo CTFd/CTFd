@@ -25,6 +25,19 @@
 			'end': {{ Configs.end | tojson }}
 		}
 	</script>
+	<script type="text/javascript">
+		try {
+			if (localStorage.getItem("admin-nav-layout") !== "top") {
+				document.documentElement.classList.add("admin-sidebar");
+			}
+			var navWidth = parseInt(localStorage.getItem("admin-nav-width"), 10);
+			if (navWidth >= 180 && navWidth <= 480) {
+				document.documentElement.style.setProperty("--admin-sidebar-width", navWidth + "px");
+			}
+		} catch (e) {
+			document.documentElement.classList.add("admin-sidebar");
+		}
+	</script>
 	{% block stylesheets %} {% endblock %}
 	{% for stylesheet in get_registered_admin_stylesheets() %}
 		{% if stylesheet.startswith('http') %}
@@ -38,7 +51,7 @@
 </head>
 
 <body>
-	<nav class="navbar navbar-expand-md navbar-dark bg-dark fixed-top">
+	<nav class="navbar navbar-expand-md navbar-dark bg-dark fixed-top admin-nav">
 		<div class="container">
 			<a href="{{ url_for('views.static_html', route='/') }}" class="navbar-brand">CTFd</a>
 			<button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#base-navbars"
@@ -79,7 +92,7 @@
 					{% set plugin_menu = get_admin_plugin_menu_bar() %}
 					{% set plugins = get_menubar_plugins() %}
 					{% if plugin_menu or plugins %}
-						<li class="nav-item">
+						<li class="nav-item admin-nav-divider">
 							<a class="nav-link d-none d-md-block d-lg-block">|</a>
 						</li>
 
@@ -101,16 +114,22 @@
 							<a href="#" class="nav-link dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Plugins <span class="caret"></span></a>
 							<ul class="dropdown-menu">
 									{% for plugin in plugins %}
-											<a class="dropdown-item" href="{{ request.script_root }}{{ plugin.route }}">{{ plugin.name }}</a>
+											<a class="dropdown-item" href="{{ request.script_root }}{{ plugin.route }}" title="{{ plugin.name }}">{{ plugin.name }}</a>
 									{% endfor %}
 							</ul>
 						</li>
 						{% endif %}
 					{% endif %}
 				</ul>
-				<ul class="nav navbar-nav navbar-right">
+				<ul class="nav navbar-nav navbar-right admin-nav-actions">
+					<li class="nav-item d-none d-md-block">
+						<a class="nav-link" href="#" id="admin-nav-layout-toggle" role="button" data-toggle="tooltip">
+							<i class="far fa-window-maximize admin-nav-icon-top"></i>
+							<i class="fas fa-table-columns admin-nav-icon-side"></i>
+						</a>
+					</li>
 					<li class="nav-item">
-						<a class="nav-link" href="https://docs.ctfd.io/" target="_blank">
+						<a class="nav-link" href="https://docs.ctfd.io/" target="_blank" data-toggle="tooltip" title="Documentation" aria-label="Documentation">
 							<i class="far fa-question-circle"></i>
 						</a>
 					</li>
@@ -118,6 +137,7 @@
 			</div>
 		</div>
 	</nav>
+	<div class="admin-nav-resizer" id="admin-nav-resizer" title="Drag to resize. Double-click to reset."></div>
 
 	<main role="main">
 		{% if get_config('version_latest') %}
