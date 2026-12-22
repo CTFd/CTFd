@@ -5,10 +5,14 @@ import $ from "jquery";
 export function WindowController() {
   this.id = Math.random();
   this.isMaster = false;
-  this.others = {};
+  window.addEventListener("pageshow", this, false);
+  this.start();
+}
 
+WindowController.prototype.start = function () {
+  this.others = {};
   window.addEventListener("storage", this, false);
-  window.addEventListener("unload", this, false);
+  window.addEventListener("pagehide", this, false);
 
   this.broadcast("hello");
 
@@ -23,21 +27,30 @@ export function WindowController() {
   };
   this._checkTimeout = setTimeout(check, 500);
   this._pingTimeout = setTimeout(ping, 17000);
-}
+};
 
 WindowController.prototype.destroy = function () {
   clearTimeout(this._pingTimeout);
   clearTimeout(this._checkTimeout);
 
   window.removeEventListener("storage", this, false);
-  window.removeEventListener("unload", this, false);
+  window.removeEventListener("pagehide", this, false);
 
   this.broadcast("bye");
+
+  if (this.isMaster) {
+    this.isMaster = false;
+    this.masterDidChange();
+  }
 };
 
 WindowController.prototype.handleEvent = function (event) {
-  if (event.type === "unload") {
+  if (event.type === "pagehide") {
     this.destroy();
+  } else if (event.type === "pageshow") {
+    if (event.persisted) {
+      this.start();
+    }
   } else if (event.key === "broadcast") {
     try {
       var data = JSON.parse(event.newValue);

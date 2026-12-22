@@ -1,5 +1,5 @@
 from marshmallow import ValidationError, post_dump, pre_load, validate
-from marshmallow.fields import Nested
+from marshmallow.fields import Nested, String
 from marshmallow_sqlalchemy import field_for
 from sqlalchemy.orm import load_only
 
@@ -56,6 +56,7 @@ class UserSchema(ma.ModelSchema):
     country = field_for(Users, "country", validate=[validate_country_code])
     password = field_for(Users, "password", required=True, allow_none=False)
     bracket_id = field_for(Users, "bracket_id")
+    bracket_name = String(attribute="bracket.name", dump_only=True, default=None)
     fields = Nested(
         UserFieldEntriesSchema, partial=True, many=True, attribute="field_entries"
     )
@@ -369,6 +370,7 @@ class UserSchema(ma.ModelSchema):
             "country",
             "affiliation",
             "bracket_id",
+            "bracket_name",
             "id",
             "oauth_id",
             "fields",
@@ -382,6 +384,7 @@ class UserSchema(ma.ModelSchema):
             "country",
             "affiliation",
             "bracket_id",
+            "bracket_name",
             "id",
             "oauth_id",
             "password",
@@ -399,6 +402,7 @@ class UserSchema(ma.ModelSchema):
             "affiliation",
             "secret",
             "bracket_id",
+            "bracket_name",
             "hidden",
             "id",
             "oauth_id",

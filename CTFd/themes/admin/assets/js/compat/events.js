@@ -8,7 +8,7 @@ import {
 } from "./wc";
 
 export default (root) => {
-  const source = new EventSource(root + "/events");
+  let source = null;
   const wc = new WindowController();
   const howl = new Howl({
     src: [
@@ -20,6 +20,10 @@ export default (root) => {
   init_notification_counter();
 
   function connect() {
+    if (source) {
+      return;
+    }
+    source = new EventSource(root + "/events");
     source.addEventListener(
       "notification",
       function (event) {
@@ -41,6 +45,7 @@ export default (root) => {
   function disconnect() {
     if (source) {
       source.close();
+      source = null;
     }
   }
 

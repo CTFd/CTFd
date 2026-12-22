@@ -1,5 +1,5 @@
 from marshmallow import ValidationError, post_dump, pre_load, validate
-from marshmallow.fields import Nested
+from marshmallow.fields import Nested, String
 from marshmallow_sqlalchemy import field_for
 from sqlalchemy.orm import load_only
 
@@ -51,6 +51,7 @@ class TeamSchema(ma.ModelSchema):
     )
     country = field_for(Teams, "country", validate=[validate_country_code])
     bracket_id = field_for(Teams, "bracket_id")
+    bracket_name = String(attribute="bracket.name", dump_only=True, default=None)
     fields = Nested(
         TeamFieldEntriesSchema, partial=True, many=True, attribute="field_entries"
     )
@@ -378,6 +379,7 @@ class TeamSchema(ma.ModelSchema):
             "country",
             "affiliation",
             "bracket_id",
+            "bracket_name",
             "members",
             "id",
             "oauth_id",
@@ -391,6 +393,7 @@ class TeamSchema(ma.ModelSchema):
             "country",
             "affiliation",
             "bracket_id",
+            "bracket_name",
             "members",
             "id",
             "oauth_id",
@@ -408,6 +411,7 @@ class TeamSchema(ma.ModelSchema):
             "affiliation",
             "secret",
             "bracket_id",
+            "bracket_name",
             "members",
             "hidden",
             "id",
