@@ -62,6 +62,8 @@ class TeamSchema(ma.ModelSchema):
         if name is None:
             return
         name = name.strip()
+        if not name:
+            raise ValidationError("Team names must not be empty", field_names=["name"])
 
         existing_team = Teams.query.filter_by(name=name).first()
         current_team = get_current_team()

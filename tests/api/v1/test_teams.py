@@ -362,6 +362,32 @@ def test_api_team_patch_me_logged_in_captain():
     destroy_ctfd(app)
 
 
+def test_api_team_blank_name():
+    """Team names cannot consist of only whitespace"""
+    app = create_ctfd(user_mode="teams")
+    with app.app_context():
+        user = gen_user(app.db)
+        team = gen_team(app.db)
+        team.members.append(user)
+        team.captain_id = 2
+        user.team_id = team.id
+        app.db.session.commit()
+        with login_as_user(app, name="user_name") as client:
+            r = client.patch("/api/v1/teams/me", json={"name": "   "})
+            assert r.status_code == 400
+            assert r.get_json()["errors"]["name"] == ["Team names must not be empty"]
+        assert Teams.query.filter_by(id=1).first().name == "team_name"
+
+        with login_as_user(app, "admin") as client:
+            r = client.post(
+                "/api/v1/teams",
+                json={"name": "   ", "email": "a@a.com", "password": "password"},
+            )
+            assert r.status_code == 400
+            assert r.get_json()["errors"]["name"] == ["Team names must not be empty"]
+    destroy_ctfd(app)
+
+
 def test_api_team_patch_me_logged_in_admin_captain():
     """Can an admin patch /api/v1/teams/me if logged in as a team captain"""
     app = create_ctfd(user_mode="teams")
