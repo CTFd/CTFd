@@ -2,6 +2,7 @@ from typing import List
 
 from flask import request
 from flask_restx import Namespace, Resource
+from sqlalchemy.orm import selectinload
 
 from CTFd.api.v1.helpers.request import validate_args
 from CTFd.api.v1.helpers.schemas import sqlalchemy_to_pydantic
@@ -91,6 +92,14 @@ class SubmissionsList(Resource):
         submissions = (
             Submissions.query.filter_by(**args)
             .filter(*filters)
+            .options(
+                selectinload(Submissions.user),
+                selectinload(Submissions.team),
+                selectinload(Submissions.challenge),
+                selectinload(Solves.user),
+                selectinload(Solves.team),
+                selectinload(Solves.challenge),
+            )
             .paginate(max_per_page=100, error_out=False)
         )
 
