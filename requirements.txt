@@ -138,7 +138,7 @@ python-dateutil==2.9.0.post0
     # via
     #   botocore
     #   freezegun
-python-dotenv==0.21.1
+python-dotenv==1.2.2
     # via ctfd
 python-geoacumen-city==2026.11.20
     # via ctfd
