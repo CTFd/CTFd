@@ -46,7 +46,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "pytest==8.4.2",
+    "pytest==9.0.3",
     "pytest-randomly==4.1.0",
     "pytest-xdist==3.8.0",
     "pytest-cov==7.1.0",
