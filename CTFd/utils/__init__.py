@@ -4,6 +4,7 @@ from enum import Enum
 import cmarkgfm
 from cmarkgfm.cmark import Options
 from flask import current_app as app
+from flask import has_request_context, request
 
 # isort:imports-firstparty
 from CTFd.cache import cache
@@ -62,6 +63,16 @@ def _get_config(key):
     return KeyError
 
 
+REQUEST_CONFIGS = "ctfd.request_configs"
+
+
+def _request_configs():
+    """Config values already read in this request, or None outside a request."""
+    if has_request_context():
+        return request.environ.setdefault(REQUEST_CONFIGS, {})
+    return None
+
+
 def get_config(key, default=None):
     # Look up the config in the local PRESET_CONFIGS store first
     preset_configs = app.config.get("PRESET_CONFIGS")
@@ -72,7 +83,14 @@ def get_config(key, default=None):
     if isinstance(key, Enum):
         key = str(key)
 
-    value = _get_config(key)
+    # Templates and models call get_config per row, so read each key once per request
+    configs = _request_configs()
+    if configs is not None and key in configs:
+        value = configs[key]
+    else:
+        value = _get_config(key)
+        if configs is not None:
+            configs[key] = value
     if value is KeyError:
         # These defaults are used in situations where setup was skipped or partially completed
         if default is None and key in DEFAULTS:
@@ -96,6 +114,9 @@ def set_config(key, value):
         key = str(key)
 
     cache.delete_memoized(_get_config, key)
+    configs = _request_configs()
+    if configs is not None:
+        configs.pop(key, None)
     return config
 
 
