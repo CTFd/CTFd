@@ -4,6 +4,7 @@ import os
 import sys
 
 from flask import abort, redirect, render_template, request, session, url_for
+from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError, InvalidRequestError
 from werkzeug.middleware.dispatcher import DispatcherMiddleware
 
@@ -264,8 +265,8 @@ def init_request_processors(app):
             user_tracking = get_current_user_recent_tracking()
             ip = get_ip()
             user_agent = get_user_agent()
+            user_id = session["id"]
 
-            track = None
             if (ip, user_agent) not in user_tracking or request.method in (
                 "POST",
                 "PATCH",
@@ -279,21 +280,25 @@ def init_request_processors(app):
                     type=None,
                     ip=ip,
                     user_agent=user_agent,
-                    user_id=session["id"],
+                    user_id=user_id,
                 ).all()
-                track = next((t for t in tracks if t.user_agent == user_agent), None)
+                track_id = next(
+                    (t.id for t in tracks if t.user_agent == user_agent), None
+                )
+                db.session.commit()
 
-                if track:
-                    track.date = datetime.datetime.utcnow()
-                else:
-                    track = Tracking(
-                        ip=ip,
-                        user_agent=user_agent,
-                        user_id=session["id"],
+                if track_id:
+                    db.session.execute(
+                        update(Tracking)
+                        .where(Tracking.id == track_id)
+                        .values(date=datetime.datetime.utcnow())
+                        .execution_options(synchronize_session=False)
                     )
-                    db.session.add(track)
+                else:
+                    db.session.add(
+                        Tracking(ip=ip, user_agent=user_agent, user_id=user_id)
+                    )
 
-            if track:
                 try:
                     db.session.commit()
                 except (InvalidRequestError, IntegrityError):
@@ -301,8 +306,8 @@ def init_request_processors(app):
                     db.session.close()
                     logout_user()
                 else:
-                    clear_user_recent_ips(user_id=session["id"])
-                    clear_user_recent_tracking(user_id=session["id"])
+                    clear_user_recent_ips(user_id=user_id)
+                    clear_user_recent_tracking(user_id=user_id)
 
     @app.before_request
     def banned():
