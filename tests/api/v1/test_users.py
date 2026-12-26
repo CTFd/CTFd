@@ -509,6 +509,27 @@ def test_api_user_change_name():
     destroy_ctfd(app)
 
 
+def test_api_user_blank_name():
+    """User names cannot consist of only whitespace"""
+    app = create_ctfd()
+    with app.app_context():
+        register_user(app)
+        with login_as_user(app) as client:
+            r = client.patch("/api/v1/users/me", json={"name": "   "})
+            assert r.status_code == 400
+            assert r.get_json()["errors"]["name"] == ["User names must not be empty"]
+        assert Users.query.filter_by(id=2).first().name == "user"
+
+        with login_as_user(app, "admin") as client:
+            r = client.post(
+                "/api/v1/users",
+                json={"name": "   ", "email": "a@a.com", "password": "password"},
+            )
+            assert r.status_code == 400
+            assert r.get_json()["errors"]["name"] == ["User names must not be empty"]
+    destroy_ctfd(app)
+
+
 def test_api_user_change_email():
     """Test that users can change their email via the API"""
     app = create_ctfd()

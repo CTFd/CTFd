@@ -67,6 +67,8 @@ class UserSchema(ma.ModelSchema):
         if name is None:
             return
         name = name.strip()
+        if not name:
+            raise ValidationError("User names must not be empty", field_names=["name"])
 
         existing_user = Users.query.filter_by(name=name).first()
         current_user = get_current_user()
