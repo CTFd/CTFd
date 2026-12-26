@@ -1,0 +1,30 @@
+// Self-hosted: no request leaves the CTF's own server.
+// Barlow (SIL OFL 1.1), Caveat (SIL OFL 1.1), IBM Plex Mono (SIL OFL 1.1).
+$dir: "../webfonts";
+
+@mixin face($family, $file, $weight) {
+  @font-face {
+    font-family: $family;
+    font-style: normal;
+    font-display: swap;
+    font-weight: $weight;
+    src: url("#{$dir}/#{$file}-latin-#{$weight}-normal.woff2") format("woff2");
+  }
+}
+
+@include face("Barlow", "barlow", 400);
+@include face("Barlow", "barlow", 500);
+@include face("Barlow", "barlow", 600);
+@include face("Barlow", "barlow", 700);
+@include face("Barlow Condensed", "barlow-condensed", 600);
+@include face("Barlow Condensed", "barlow-condensed", 700);
+@include face("Barlow Condensed", "barlow-condensed", 800);
+@include face("Caveat", "caveat", 600);
+@include face("Caveat", "caveat", 700);
+@include face("IBM Plex Mono", "ibm-plex-mono", 400);
+@include face("IBM Plex Mono", "ibm-plex-mono", 500);
+
+$fa-font-path: "../webfonts";
+@import "~/@fortawesome/fontawesome-free/scss/fontawesome.scss";
+@import "~/@fortawesome/fontawesome-free/scss/solid.scss";
+@import "~/@fortawesome/fontawesome-free/scss/brands.scss";

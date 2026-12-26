@@ -1,0 +1,907 @@
+// Every page outside the map: plates on cream, a sea banner for the title.
+
+$waves: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='120'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.18' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M18 30q8-7 16 0t16 0'/%3E%3Cpath d='M136 92q8-7 16 0t16 0'/%3E%3C/g%3E%3C/svg%3E");
+
+@mixin sea {
+  background-color: var(--sea-2);
+  background-image: $waves, linear-gradient(180deg, var(--sea) 0%, var(--sea-2) 100%);
+  background-size: 220px 120px, auto;
+}
+
+.container {
+  max-width: 1160px;
+}
+
+main > .container,
+main > div > .container {
+  padding-bottom: 4rem;
+}
+
+// The scoreboard's title block becomes a banner plate.
+.sheet-head {
+  @include sea;
+  margin-top: 1.4rem;
+  padding: 1.6rem 1.8rem 1.5rem;
+  border: var(--line);
+  border-radius: 20px;
+  box-shadow: var(--shadow-lg);
+  color: var(--paper);
+
+  .eyebrow {
+    color: var(--cream);
+  }
+
+  h1 {
+    color: var(--paper);
+    -webkit-text-stroke: 1.5px var(--ink);
+    paint-order: stroke fill;
+    text-shadow: 4px 4px 0 var(--ink);
+  }
+}
+
+// ---------- scoreboard ----------
+
+.standings {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.standings-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 10ch;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.5rem 1rem 0.5rem 0.55rem;
+  background: var(--paper);
+  border: var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+
+  .st-rank {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border: var(--line);
+    border-radius: 11px;
+    background: var(--cream);
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 1.2rem;
+  }
+
+  .st-name {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 1.4rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    a {
+      text-decoration: none;
+    }
+
+    .st-sub {
+      font-family: var(--display);
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 0 0.4rem;
+      border-radius: 6px;
+      background: var(--ink);
+      color: var(--paper);
+      margin-left: 0.6rem;
+      vertical-align: 3px;
+    }
+  }
+
+  .st-score {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 1.4rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &.is-top:nth-of-type(1) .st-rank {
+    background: var(--sun);
+  }
+
+  &.is-top:nth-of-type(2) .st-rank {
+    background: #dfe6f1;
+  }
+
+  &.is-top:nth-of-type(3) .st-rank {
+    background: #f0b083;
+  }
+
+  &.is-top:first-of-type {
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+    background: #fff1c4;
+
+    .st-name,
+    .st-score {
+      font-size: 1.8rem;
+    }
+  }
+
+  &.is-me {
+    background: var(--lagoon);
+    transform: rotate(-0.4deg);
+  }
+}
+
+.standings-head {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding-top: 0;
+  padding-bottom: 0.2rem;
+
+  .eyebrow:first-child {
+    text-align: center;
+  }
+}
+
+.score-graph {
+  background: var(--paper);
+  border: var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  margin-bottom: 1.8rem;
+  min-height: 380px;
+  overflow: hidden;
+}
+
+.score-graph-canvas {
+  height: 380px;
+  width: 100%;
+}
+
+.score-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 2rem;
+  align-items: start;
+}
+
+.score-main {
+  min-width: 0;
+}
+
+.proj-only {
+  display: none;
+}
+
+// ---------- first bloods: the field log ----------
+
+.field-log {
+  position: sticky;
+  top: calc(var(--nav-h) + 1rem);
+  background: var(--cream);
+  border: var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.6rem 0.9rem;
+    background: var(--blood);
+    border-bottom: var(--line);
+
+    .eyebrow {
+      color: var(--paper);
+      font-size: 1.05rem;
+    }
+
+    .mono {
+      font-family: var(--display);
+      font-weight: 800;
+      font-size: 0.95rem;
+      padding: 0 0.45rem;
+      border-radius: 7px;
+      background: var(--ink);
+      color: var(--paper);
+    }
+  }
+
+  ol {
+    padding: 0.4rem 0.6rem 0.6rem !important;
+  }
+}
+
+.fl-row {
+  display: grid;
+  grid-template-columns: 5ch 14px minmax(0, 1fr) auto;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.5rem 0.35rem;
+  border-bottom: 2px dashed rgba(27, 22, 48, 0.15);
+  border-radius: 8px;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &.is-new {
+    animation: fl-new 8s linear both;
+  }
+
+  &.is-me {
+    background: rgba(98, 211, 208, 0.35);
+  }
+}
+
+.fl-time,
+.fl-pts {
+  font-family: var(--display) !important;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.fl-mark {
+  width: 14px;
+  height: 11px;
+  background: var(--blood);
+  box-shadow: inset 0 0 0 2px var(--ink);
+  clip-path: polygon(0 0, 100% 0, 76% 50%, 100% 100%, 0 100%);
+}
+
+.fl-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fl-team {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 1.15rem;
+  line-height: 1.15;
+  color: var(--ink);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fl-chal {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fl-cat {
+  color: var(--ink-3);
+}
+
+.fl-empty {
+  font-family: var(--hand);
+  font-weight: 700;
+  font-size: 1.3rem;
+  color: var(--sea);
+  padding: 1rem 0.4rem;
+  margin: 0;
+}
+
+@keyframes fl-new {
+  0% {
+    background: rgba(255, 59, 78, 0.45);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .score-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .field-log {
+    position: static;
+  }
+}
+
+.bracket-tabs {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+
+  button {
+    border: var(--line);
+    border-radius: 10px;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 1rem;
+    padding: 0.2rem 0.8rem;
+    box-shadow: 2px 2px 0 var(--ink);
+
+    &[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--sun);
+    }
+  }
+}
+
+// ---------- projector mode: /scoreboard?projector=1 ----------
+// Built for a 1080p venue screen read from the back of the room.
+
+.projector {
+  @include sea;
+
+  .topbar,
+  .footer,
+  .sheet-head .sheet-actions,
+  .proj-hide,
+  .bracket-tabs {
+    display: none !important;
+  }
+
+  .proj-only {
+    display: initial;
+  }
+
+  &.idle,
+  &.idle * {
+    cursor: none !important;
+  }
+
+  & {
+    overflow: hidden;
+    padding-top: 0;
+  }
+
+  main > .container {
+    max-width: none;
+    padding: 0 2.4vw 2rem;
+  }
+
+  .sheet-head {
+    padding: 1rem 1.6rem;
+    margin: 1.2rem 0 1.2rem;
+    align-items: center !important;
+    background: var(--sun);
+    color: var(--ink);
+
+    .eyebrow {
+      color: var(--ink);
+      font-size: 1.1rem;
+    }
+
+    h1 {
+      font-size: 3.6rem;
+    }
+  }
+
+  .proj-clock {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.1rem;
+  }
+
+  .proj-clock-time {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 3.6rem;
+    line-height: 1;
+    padding: 0.1rem 1rem;
+    border: var(--line);
+    border-radius: 14px;
+    background: var(--paper);
+    box-shadow: var(--shadow);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .proj-clock[data-state="before"] .proj-clock-time {
+    background: var(--lagoon);
+  }
+
+  .score-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(380px, 30vw);
+    gap: 2.4vw;
+  }
+
+  .score-graph {
+    min-height: 0;
+    margin-bottom: 1.2rem;
+  }
+
+  .score-graph-canvas {
+    height: 24vh;
+  }
+
+  .standings {
+    gap: 0.4rem;
+  }
+
+  .standings-head .eyebrow {
+    color: var(--paper);
+    text-shadow: 2px 2px 0 var(--ink);
+  }
+
+  .standings-row {
+    grid-template-columns: 56px minmax(0, 1fr) 8ch;
+    padding: 0.3rem 1rem 0.3rem 0.5rem;
+
+    .st-name {
+      font-size: 1.8rem;
+    }
+
+    .st-score {
+      font-size: 1.8rem;
+    }
+
+    .st-rank {
+      font-size: 1.4rem;
+    }
+
+    &.is-top:first-of-type .st-name,
+    &.is-top:first-of-type .st-score {
+      font-size: 2.2rem;
+    }
+  }
+
+  .field-log {
+    position: static;
+  }
+
+  .fl-row {
+    padding: 0.6rem 0.4rem;
+  }
+
+  .fl-team {
+    font-size: 1.6rem;
+  }
+
+  .fl-chal {
+    font-size: 1.1rem;
+  }
+
+  .fl-time,
+  .fl-pts {
+    font-size: 1.1rem;
+  }
+
+  // The first-blood toast becomes a headline across the screen.
+  .blood-banner {
+    top: 1.2rem;
+    width: min(1500px, 92vw);
+  }
+
+  .blood-inner {
+    padding: 1.2rem 2rem;
+    gap: 1.6rem;
+  }
+
+  .blood-anim {
+    width: 110px;
+    height: 110px;
+    margin: -1rem -0.4rem;
+  }
+
+  .blood-label {
+    font-size: 3rem;
+  }
+
+  .blood-team,
+  .blood-chal {
+    font-size: 2.6rem;
+  }
+
+  .blood-text {
+    font-size: 1.6rem;
+    gap: 0.7rem;
+  }
+
+  .blood-meta {
+    font-size: 1.2rem;
+  }
+
+  .blood-close {
+    display: none;
+  }
+}
+
+// ---------- auth: a single harbour plate on the sea ----------
+
+.page-auth {
+  @include sea;
+}
+
+.page-auth main {
+  display: grid;
+  place-items: center;
+  padding: 2rem 1.25rem 4rem;
+}
+
+.station {
+  width: min(460px, 100%);
+  background: var(--cream);
+  border: var(--line);
+  border-radius: 22px;
+  box-shadow: 8px 8px 0 var(--ink);
+  padding: 1.6rem 1.8rem 1.4rem;
+  position: relative;
+
+  .station-mark {
+    position: absolute;
+    top: -30px;
+    right: 26px;
+    width: 64px;
+    height: 64px;
+    padding: 8px;
+    background: var(--sun);
+    border: var(--line);
+    border-radius: 50%;
+    box-shadow: var(--shadow-sm);
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.8;
+    transform: rotate(12deg);
+
+    .needle {
+      fill: var(--blood);
+      stroke: var(--ink);
+      stroke-width: 1.2;
+    }
+  }
+
+  h1 {
+    font-size: 3rem;
+    margin: 0.25rem 0 0.4rem;
+  }
+
+  .station-sub {
+    color: var(--ink-2);
+    font-weight: 600;
+    margin-bottom: 1.4rem;
+  }
+
+  .form-group,
+  .mb-3 {
+    margin-bottom: 1rem;
+  }
+
+  .btn-primary,
+  input[type="submit"] {
+    width: 100%;
+    height: 54px;
+    --bs-btn-font-size: 1.4rem;
+  }
+
+  .station-foot {
+    margin-top: 1.3rem;
+    padding-top: 0.9rem;
+    border-top: 2px dashed rgba(27, 22, 48, 0.22);
+    font-size: 0.95rem;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+  }
+}
+
+// ---------- errors: a lost islet ----------
+
+.page-error {
+  @include sea;
+}
+
+.page-error main {
+  display: grid;
+  place-items: center;
+  min-height: calc(100vh - var(--nav-h) - 60px);
+  padding: 2rem 1rem;
+}
+
+.off-map {
+  width: min(560px, 92vw);
+  background: var(--cream);
+  border: var(--line);
+  border-radius: 22px;
+  box-shadow: 8px 8px 0 var(--ink);
+  padding: 1.4rem 1.8rem 1.8rem;
+
+  .code {
+    display: inline-block;
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 1rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.05rem 0.6rem;
+    border-radius: 8px;
+    border: var(--line-thin);
+    background: var(--blood);
+    color: var(--paper);
+  }
+
+  h1 {
+    font-size: clamp(2.6rem, 7vw, 4rem);
+    margin: 0.5rem 0 0.6rem;
+  }
+
+  p {
+    color: var(--ink-2);
+    font-weight: 600;
+  }
+
+  .lost-isle {
+    display: block;
+    width: 100%;
+    height: 140px;
+    margin-bottom: 0.6rem;
+
+    .shallows {
+      fill: var(--lagoon);
+      stroke: var(--ink);
+      stroke-width: 3;
+    }
+
+    .land {
+      fill: var(--sand);
+      stroke: var(--ink);
+      stroke-width: 3;
+      stroke-linejoin: round;
+    }
+
+    .pole {
+      stroke: var(--ink);
+      stroke-width: 4;
+      stroke-linecap: round;
+    }
+
+    .cloth {
+      fill: var(--paper);
+      stroke: var(--ink);
+      stroke-width: 3;
+      stroke-linejoin: round;
+      transform-origin: 121px 45px;
+      animation: lost-wave 2.4s ease-in-out infinite;
+    }
+
+    .q {
+      font-family: var(--display);
+      font-weight: 800;
+      font-size: 22px;
+      fill: var(--blood);
+    }
+
+    .wave {
+      fill: none;
+      stroke: var(--sea-2);
+      stroke-width: 3;
+      stroke-linecap: round;
+    }
+  }
+}
+
+@keyframes lost-wave {
+  50% {
+    transform: skewY(-4deg) scaleX(0.94);
+  }
+}
+
+// ---------- notifications, profiles, misc ----------
+
+.notification-list .card,
+.card {
+  margin-bottom: 1rem;
+}
+
+.card-title {
+  font-family: var(--display);
+  font-weight: 800;
+}
+
+#score-graph,
+#categories-pie-graph,
+#keys-pie-graph,
+#solve-percentages-graph {
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--r);
+  box-shadow: var(--shadow);
+}
+
+// Profile solve / category bars: chunky inked strips.
+.progress {
+  height: 20px;
+  background: var(--paper);
+  border: var(--line);
+  border-radius: 999px;
+  box-shadow: var(--shadow-sm);
+
+  .progress-bar + .progress-bar {
+    border-left: var(--line-thin);
+  }
+}
+
+.progress + .float-start,
+.progress ~ .float-start {
+  margin-top: 0.5rem;
+  font-family: var(--display);
+  font-weight: 700;
+}
+
+// The team chip under a player's name: a paper plate, not Bootstrap grey.
+.jumbotron .badge.bg-secondary {
+  background: var(--paper) !important;
+  color: var(--ink);
+}
+
+// ---------- first-blood keeper card (team and player pages) ----------
+
+.keeper-card {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) 1fr;
+  gap: 1.6rem;
+  margin: 0 0 2.2rem;
+  padding: 1.1rem;
+  background: var(--cream);
+  border: var(--line);
+  border-radius: var(--r);
+  box-shadow: var(--shadow);
+
+  @media (max-width: 767.98px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kc-stage {
+  position: relative;
+  min-height: 300px;
+  border: var(--line-thin);
+  border-radius: var(--r-sm);
+  background: var(--cream-2);
+  overflow: hidden;
+
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+}
+
+.kc-auto {
+  position: absolute;
+  left: 0.6rem;
+  top: 0.6rem;
+  padding: 0.05rem 0.5rem 0.1rem;
+  border: var(--line-thin);
+  border-radius: 6px;
+  background: var(--paper);
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.kc-body {
+  min-width: 0;
+  align-self: center;
+}
+
+.kc-title {
+  margin: 0.1rem 0 0.35rem;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 2rem;
+}
+
+.kc-lead {
+  margin: 0 0 1rem;
+  max-width: 46ch;
+  color: var(--ink-2);
+}
+
+.kc-row {
+  display: grid;
+  grid-template-columns: 4.6rem 1fr;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.55rem;
+}
+
+.kc-label {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.kc-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.kc-pill {
+  padding: 0.12rem 0.6rem 0.18rem;
+  border: var(--line-thin);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 1.2;
+  box-shadow: 2px 2px 0 var(--ink);
+  transition: transform var(--t-fast, 0.12s);
+
+  &:hover {
+    transform: translateY(-1px);
+  }
+
+  &[aria-checked="true"] {
+    background: var(--ink);
+    color: var(--sun);
+  }
+}
+
+.kc-swatch {
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  border: var(--line-thin);
+  border-radius: 50%;
+  background: var(--sw);
+  box-shadow: 2px 2px 0 var(--ink);
+  transition: transform var(--t-fast, 0.12s);
+
+  &:hover {
+    transform: scale(1.08);
+  }
+
+  &[aria-checked="true"] {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.25;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+}
+
+.kc-pill:focus-visible,
+.kc-swatch:focus-visible {
+  outline: 3px solid var(--sea-2);
+  outline-offset: 2px;
+}
+
+.kc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.kc-status {
+  font-weight: 600;
+  color: var(--grass);
+
+  &.is-error {
+    color: var(--blood-2);
+  }
+}

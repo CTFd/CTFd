@@ -1,0 +1,266 @@
+// List view: one plate per island, challenges as cards.
+
+$waves: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='120'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.18' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M18 30q8-7 16 0t16 0'/%3E%3Cpath d='M136 92q8-7 16 0t16 0'/%3E%3C/g%3E%3C/svg%3E");
+
+.board[data-view="list"] {
+  background-color: var(--sea-2);
+  background-image: $waves, linear-gradient(180deg, var(--sea) 0%, var(--sea-2) 60vh);
+  background-size: 220px 120px, auto;
+  padding-top: var(--nav-h);
+
+  .board-head {
+    position: relative;
+    top: 0;
+    left: 0;
+    right: 0;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 1.2rem 1.5rem 0.5rem;
+  }
+}
+
+.ledger-wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0.5rem 1.5rem 4rem;
+}
+
+.ledger-group {
+  margin-top: 1.6rem;
+  background: var(--cream);
+  border: var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+
+  > header {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.7rem 1.1rem;
+    border-bottom: var(--line);
+    background: var(--paper);
+
+    .lg-chip {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      border-width: 3px;
+    }
+
+    h2 {
+      font-size: 1.8rem;
+      margin: 0;
+      flex: 1;
+    }
+
+    .lg-count {
+      font-size: 1rem;
+      padding: 0.05rem 0.55rem;
+      background: var(--ink);
+      color: var(--paper);
+    }
+  }
+}
+
+.ledger {
+  list-style: none;
+  margin: 0;
+  padding: 1rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 0.85rem;
+}
+
+.ledger-row {
+  position: relative;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "mark name pts"
+    "mark solves state";
+  align-items: center;
+  column-gap: 0.75rem;
+  row-gap: 0.1rem;
+  padding: 0.65rem 0.75rem;
+  background: var(--paper);
+  border: var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
+  color: var(--ink);
+  text-align: left;
+  transition: transform 120ms var(--ease), box-shadow 120ms var(--ease);
+
+  &:hover:not(:disabled) {
+    transform: translate(-2px, -2px);
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+
+  &:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--ink);
+  }
+
+  .lr-mark {
+    grid-area: mark;
+    width: 48px;
+    height: 48px;
+    border: var(--line);
+    border-radius: 11px;
+    background: var(--cream);
+    display: grid;
+    place-items: center;
+
+    svg {
+      width: 28px;
+      height: 28px;
+    }
+
+    .pole {
+      stroke: var(--ink);
+      stroke-width: 2.6;
+      stroke-linecap: round;
+    }
+
+    .cloth {
+      fill: var(--paper);
+      stroke: var(--ink);
+      stroke-width: 2.2;
+      stroke-linejoin: round;
+    }
+  }
+
+  .lr-name {
+    grid-area: name;
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 1.3rem;
+    line-height: 1.1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .lr-island {
+    display: none;
+  }
+
+  .lr-solves {
+    grid-area: solves;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+
+  .lr-pts {
+    grid-area: pts;
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 1.05rem;
+    padding: 0 0.45rem;
+    border-radius: 8px;
+    border: var(--line-thin);
+    background: var(--sun);
+    justify-self: end;
+  }
+
+  .lr-state {
+    grid-area: state;
+    justify-self: end;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+
+  &.is-solved {
+    background: #fff1c4;
+
+    .lr-mark {
+      background: var(--sun);
+    }
+
+    .cloth {
+      fill: var(--sun);
+    }
+
+    .lr-state {
+      color: var(--ink);
+    }
+  }
+
+  &.is-locked,
+  &.is-anon {
+    background: var(--fog);
+    border-style: dashed;
+    box-shadow: none;
+    color: var(--fog-ink);
+    cursor: not-allowed;
+
+    .lr-mark {
+      background: #d5dde8;
+      border-style: dashed;
+    }
+
+    .pole,
+    .cloth {
+      stroke: var(--fog-ink);
+      fill: none;
+    }
+
+    .lr-pts {
+      background: none;
+      border-color: transparent;
+    }
+  }
+}
+
+.lr-blood {
+  position: absolute;
+  top: -11px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.45rem;
+  background: var(--blood);
+  color: var(--paper);
+  border: var(--line-thin);
+  border-radius: 7px;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+
+  &::before {
+    content: "1ST BLOOD";
+  }
+
+  .blood-mark {
+    display: none;
+  }
+}
+
+.ledger-empty {
+  color: var(--paper);
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 1.4rem;
+  text-shadow: 2px 2px 0 var(--ink);
+  padding: 3rem 0;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .ledger {
+    grid-template-columns: 1fr;
+    padding: 0.75rem;
+  }
+
+  .ledger-group > header h2 {
+    font-size: 1.45rem;
+  }
+}

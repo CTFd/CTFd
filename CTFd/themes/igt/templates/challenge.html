@@ -1,0 +1,307 @@
+<div :class="getStyles()" role="document" x-data="Challenge" x-init='id = {{ challenge.id }}; max_attempts = {{ max_attempts }}; attempts = {{ attempts }}; solved_by_me = {{ solved_by_me | tojson }}; ratingValue = {{ (rating.get('value') if rating else None) | tojson }}; ratingReview = {{ (rating.get('review', '') if rating else None) | tojson }};'>
+  <div class="modal-content" :class="{ 'is-solved': solved_by_me }">
+    <div class="drawer-scroll">
+
+      <header class="drawer-head">
+        <div class="drawer-top">
+          <p class="drawer-meta">
+            <span class="dm-cat">{{ challenge.category }}</span>
+            {% if solves != None %}
+              <span class="dm-solves">{{ ngettext("%(num)d solve", "%(num)d solves", solves) }}</span>
+            {% endif %}
+          </p>
+          <button type="button" class="drawer-close" data-bs-dismiss="modal" aria-label="{% trans %}Close{% endtrans %}">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+
+        <h2 class="challenge-name">{{ challenge.name }}</h2>
+
+        <div class="drawer-sub">
+          <span class="dm-pts">{{ challenge.value }} {% trans %}pts{% endtrans %}</span>
+          <small class="challenge-attribution">{% block attribution %}{{ challenge.byline }}{% endblock %}</small>
+
+          {% if Configs.challenge_ratings == "public" %}
+          <small class="challenge-ratings">
+            {% block ratings %}
+              {% if ratings and ratings.count %}
+                {{ ((ratings.up / (ratings.count)) * 100) | int }}% {% trans %}liked{% endtrans %} ({{ ratings.count }})
+              {% endif %}
+            {% endblock %}
+          </small>
+          {% endif %}
+        </div>
+
+        {% if tags %}
+          <div class="challenge-tags">
+            {% block tags %}
+              {% for tag in tags %}
+                <span class="challenge-tag">{{ tag }}</span>
+              {% endfor %}
+            {% endblock %}
+          </div>
+        {% endif %}
+      </header>
+
+      <div class="surveyed-stamp" x-show="solved_by_me" x-cloak aria-hidden="true">
+        <template x-if="justSolved">
+          <video class="surveyed-mark" src="{{ url_for('views.themes', path='img/surveyed.webm') }}" autoplay muted playsinline></video>
+        </template>
+        <template x-if="!justSolved">
+          <img class="surveyed-mark" src="{{ url_for('views.themes', path='img/surveyed-end.png') }}" alt="">
+        </template>
+        <span>{% trans %}Captured!{% endtrans %}</span>
+      </div>
+
+      <ul class="nav nav-tabs drawer-tabs">
+        <li class="nav-item">
+          <button class="nav-link active" data-bs-target="#challenge" @click="showChallenge()">
+            {% trans %}Brief{% endtrans %}
+          </button>
+        </li>
+
+        {% block submissions %}
+          {% if Configs.view_self_submissions %}
+          <li class="nav-item">
+            <button class="nav-link challenge-submissions" data-bs-target="#submissions" @click="showSubmissions()">
+              {% trans %}Attempts{% endtrans %}
+            </button>
+          </li>
+          {% endif %}
+        {% endblock %}
+
+        {% block solution %}
+          <li class="nav-item" x-show="getSolutionId()">
+            <button class="nav-link challenge-solution" data-bs-target="#solution" @click="showSolution()">
+              {% trans %}Solution{% endtrans %}
+            </button>
+          </li>
+        {% endblock %}
+
+        {% block solves %}
+          {% if solves != None %}
+          <li class="nav-item">
+            <button class="nav-link challenge-solves" data-bs-target="#solves" @click="showSolves()">
+              {% trans %}Solves{% endtrans %} <span class="tab-count">{{ solves }}</span>
+            </button>
+          </li>
+          {% endif %}
+        {% endblock %}
+      </ul>
+
+      <div class="tab-content">
+        <div role="tabpanel" class="tab-pane fade show active" id="challenge">
+
+          <div class="challenge-desc prose">{% block description %}{{ challenge.html }}{% endblock %}</div>
+
+          {% if challenge.connection_info %}
+            <div class="challenge-connection-info">
+              {% block connection_info %}
+                {% set conn = challenge.connection_info %}
+                <span class="field-label">{% trans %}Connect{% endtrans %}</span>
+                <div class="conn-row">
+                  {% if conn.startswith("http") %}
+                    <a class="conn-value" href="{{ conn }}" target="_blank" rel="noopener noreferrer">{{ conn }}</a>
+                  {% else %}
+                    <code class="conn-value">{{ conn }}</code>
+                  {% endif %}
+                  <button type="button" class="conn-copy" @click='copyText({{ conn | tojson }})' x-text="copied ? '{% trans %}Copied{% endtrans %}' : '{% trans %}Copy{% endtrans %}'">{% trans %}Copy{% endtrans %}</button>
+                </div>
+              {% endblock %}
+            </div>
+          {% endif %}
+
+          {% if files %}
+            <div class="challenge-files">
+              <span class="field-label">{% trans %}Files{% endtrans %}</span>
+              <ul>
+              {% for file in files %}
+                {% set segments = file.split('/') %}
+                {% set token = file.split('?') | last %}
+                {% if token %}
+                  {% set filename = segments | last | replace("?" + token, "") %}
+                {% else %}
+                  {% set filename = segments | last %}
+                {% endif %}
+                <li>
+                  <a class="file-row" href="{{ file }}" title="{{ filename }}">
+                    <span class="file-name">{{ filename }}</span>
+                    <span class="file-act">{% trans %}Download{% endtrans %}</span>
+                  </a>
+                </li>
+              {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+
+          {% if hints %}
+            <div class="challenge-hints">
+              <span class="field-label">{% trans %}Hints{% endtrans %}</span>
+              {% for hint in hints | sort(attribute="cost") %}
+                <div x-data="Hint" x-init="id = {{ hint.id }}" class="hint">
+                  {% if hint.content %}
+                  <details>
+                    <summary>{% if hint.title %}{{ hint.title }}{% else %}{% trans %}Hint{% endtrans %} {{ loop.index }}{% endif %}</summary>
+                    <div class="prose">{{ hint.html | safe }}</div>
+                  </details>
+                  {% else %}
+                  <details @toggle="showHint(event)">
+                    <summary>
+                      {% if hint.title %}{{ hint.title }}{% else %}{% trans %}Hint{% endtrans %} {{ loop.index }}{% endif %}
+                      {% if hint.cost %}<span class="hint-cost">&minus;{{ hint.cost }} {% trans %}pts{% endtrans %}</span>{% endif %}
+                    </summary>
+                    <div class="prose" x-html="html"></div>
+                  </details>
+                  {% endif %}
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <div class="flag-block" :data-status="response ? response.data.status : ''">
+            <div class="flag-head">
+              <label class="field-label" for="challenge-input">{% trans %}Flag{% endtrans %}</label>
+              <template x-if="max_attempts > 0">
+                <span class="attempts"><span x-text="attempts"></span>/<span x-text="max_attempts"></span> {% trans %}attempts{% endtrans %}</span>
+              </template>
+            </div>
+            <div class="row g-0 submit-row" :class="`shake-${shake % 2}`" :data-shake="shake">
+              <div class="col">
+                {% block input %}
+                  <input
+                      id="challenge-id" class="challenge-id" type="hidden"
+                      value="{{ challenge.id }}"
+                  >
+                  <input
+                      id="challenge-input" class="challenge-input form-control"
+                      type="text" name="submission" autocomplete="off" spellcheck="false"
+                      @keyup.enter="submitChallenge()"
+                      placeholder="{% trans %}Paste your flag here{% endtrans %}" x-model="submission"
+                  >
+                {% endblock %}
+              </div>
+              <div class="col-auto key-submit">
+                {% block submit %}
+                  <button
+                      id="challenge-submit"
+                      class="challenge-submit btn btn-primary h-100" type="submit"
+                      :disabled="submitting"
+                      @click.debounce.300ms="submitChallenge()"
+                  >
+                    {# One binding, not two x-shows: a fast reply can flip `submitting`
+                       inside x-show's deferred show and leave both labels up. #}
+                    <span x-text="submitting ? '{% trans %}Checking{% endtrans %}' : '{% trans %}Plant flag{% endtrans %}'">{% trans %}Plant flag{% endtrans %}</span>
+                  </button>
+                {% endblock %}
+              </div>
+            </div>
+
+            <div class="notification-row" aria-live="polite">
+              <template x-if="response">
+                {# This alert is re-used for all alerts, so it's important not to make it dismissible #}
+                <div class="flag-result" :data-status="response.data.status" role="status">
+                  <span class="flag-result-label" x-text="{
+                      correct: '{% trans %}Flag captured!{% endtrans %}',
+                      already_solved: '{% trans %}Already captured{% endtrans %}',
+                      incorrect: '{% trans %}Not this one{% endtrans %}',
+                      ratelimited: '{% trans %}Slow down{% endtrans %}',
+                      paused: '{% trans %}Paused{% endtrans %}',
+                    }[response.data.status] || response.data.status"></span>
+                  <span class="flag-result-msg" x-text="response.data.message" x-show="!['correct', 'incorrect'].includes((response.data.message || '').trim().toLowerCase())"></span>
+                  <div x-show="(response.data.status == 'correct' || response.data.status == 'already_solved')" class="flag-result-actions">
+                    <button x-show="getNextId()" @click="nextChallenge()" class="btn btn-outline-secondary btn-sm">
+                      {% trans %}Next flag{% endtrans %}
+                    </button>
+                    {% if Configs.social_shares %}
+                      <button x-show="!share_url" @click="getShareUrl()" class="btn btn-outline-secondary btn-sm">
+                        {% trans %}Share{% endtrans %}
+                      </button>
+                      <button x-show="share_url" type="button" class="btn btn-outline-secondary btn-sm" @click="copyShareUrl()" data-bs-toggle="tooltip" data-bs-title="Copied!">
+                        {% trans %}Copy share link{% endtrans %}
+                      </button>
+                    {% endif %}
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          {% if Configs.challenge_ratings != "disabled" %}
+          <div class="rating-row">
+            <template x-if="solved_by_me">
+              <div class="rating" x-init="selectedRating = ratingValue || 0;">
+                <span class="field-label">{% trans %}Rate this challenge{% endtrans %}</span>
+                <div class="rating-buttons">
+                  <button type="button" class="btn btn-outline-secondary btn-sm" :class="{ 'active': selectedRating === 1 }" @click="selectedRating = 1" :aria-pressed="(selectedRating === 1).toString()">{% trans %}Good{% endtrans %}</button>
+                  <button type="button" class="btn btn-outline-secondary btn-sm" :class="{ 'active': selectedRating === -1 }" @click="selectedRating = -1" :aria-pressed="(selectedRating === -1).toString()">{% trans %}Not good{% endtrans %}</button>
+                </div>
+                <textarea class="form-control" rows="2" x-model="ratingReview" placeholder="{% trans %}Write a review (optional){% endtrans %}" maxlength="2000"></textarea>
+                <div class="rating-submit">
+                  <button @click="submitRating()" class="btn btn-outline-secondary btn-sm" :disabled="!selectedRating">{% trans %}Send rating{% endtrans %}</button>
+                  <small x-show="ratingSubmitted" class="mono">{% trans %}Thank you{% endtrans %}</small>
+                </div>
+              </div>
+            </template>
+          </div>
+          {% endif %}
+        </div>
+
+        <div role="tabpanel" class="tab-pane fade" id="submissions">
+          <table class="table align-middle">
+            <thead>
+            <tr>
+              <th>{% trans %}Submission{% endtrans %}</th>
+              <th>{% trans %}Type{% endtrans %}</th>
+              <th>{% trans %}Date{% endtrans %}</th>
+            </tr>
+            </thead>
+            <tbody id="challenge-submission-names">
+            <template x-for="submission in submissions">
+              <tr>
+                <td x-data="{ truncate: true }">
+                  <code x-text="truncate ? '*'.repeat(submission.provided.length) : submission.provided"></code>
+                  <button class="btn btn-link btn-sm p-0 ms-1" @click="truncate = !truncate" x-text="truncate ? '{% trans %}Show{% endtrans %}' : '{% trans %}Hide{% endtrans %}'"></button>
+                </td>
+                <td class="mono" x-text="submission.type"></td>
+                <td class="mono" x-text="submission.date"></td>
+              </tr>
+            </template>
+            </tbody>
+          </table>
+        </div>
+
+        <div role="tabpanel" class="tab-pane fade" id="solves">
+          <table class="table align-middle">
+            <thead>
+            <tr>
+              <th>#</th>
+              <th>{% trans %}Name{% endtrans %}</th>
+              <th>{% trans %}Date{% endtrans %}</th>
+            </tr>
+            </thead>
+            <tbody id="challenge-solves-names">
+            <template x-for="(solve, i) in solves">
+              <tr :class="{ 'is-first': i === 0 }">
+                <td class="mono" x-text="i + 1"></td>
+                <td>
+                  <a :href="solve.account_url" x-text="solve.name"></a>
+                  <span x-show="i === 0" class="first-blood">{% trans %}First blood{% endtrans %}</span>
+                </td>
+                <td class="mono" x-text="solve.date"></td>
+              </tr>
+            </template>
+            </tbody>
+          </table>
+        </div>
+
+        <div role="tabpanel" class="tab-pane fade" id="solution">
+          <div class="challenge-solution-content prose">
+            <template x-if="solution">
+              <div x-html="solution"></div>
+            </template>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

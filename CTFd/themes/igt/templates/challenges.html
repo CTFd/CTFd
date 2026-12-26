@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block body_class %}page-map{% endblock %}
+
+{% block content %}
+{# Arriving from the landing's fly-in: show its last frame (the board's own
+   opening frame) before first paint; challenges.js fades it out once the
+   board has drawn the same picture underneath. #}
+<script>
+  (function () {
+    try {
+      var raw = sessionStorage.getItem("igt.swoop");
+      if (!raw) return;
+      sessionStorage.removeItem("igt.swoop");
+      var s = JSON.parse(raw);
+      if (Date.now() - s.t > 8000 || Math.abs(s.w - window.innerWidth) > 40 || Math.abs(s.h - window.innerHeight) > 40) return;
+      if (localStorage.getItem("igt.view") === "list") return;
+      var d = document.createElement("div");
+      d.className = "swoop-still";
+      d.style.backgroundImage = "url(" + s.img + ")";
+      document.body.appendChild(d);
+      document.documentElement.classList.add("swoop-arrive", "swoop-hud");
+      window.IGT_SWOOP = true;
+      // Never hold the frame for long, even if the board is slow or fails.
+      setTimeout(function () {
+        d.classList.add("is-gone");
+        document.documentElement.classList.remove("swoop-arrive");
+        setTimeout(function () { d.remove(); }, 700);
+      }, 4000);
+    } catch (e) {}
+  })();
+</script>
+<div
+  class="board"
+  x-data="ChallengeBoard"
+  :data-view="view"
+  @load-challenges.window="loadChallenges()"
+  @load-challenge.window="loadChallenge($event.detail)"
+  @challenge-solved.window="onSolved($event.detail)"
+  @keydown.window="hotkey($event)"
+>
+  <div
+      x-ref="challengeWindow" id="challenge-window" class="modal fade igt-drawer" tabindex="-1" role="dialog"
+      aria-label="{% trans %}Challenge{% endtrans %}" x-data="" x-html="$store.challenge.data.view"
+  ></div>
+
+  <div class="board-errors">
+    {% include "components/errors.html" %}
+  </div>
+
+  <section class="board-map" x-ref="map" x-show="view === 'map'" aria-label="{% trans %}Challenge map{% endtrans %}"></section>
+
+  <div class="board-loading" x-show="!loaded" aria-live="polite">
+    <span class="loading-plate">{% trans %}Raising the islands{% endtrans %}<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></span>
+  </div>
+
+  <header class="board-head" x-show="loaded" x-cloak>
+    <section class="crew plate" aria-label="{% trans %}Your progress{% endtrans %}">
+      <div class="crew-top">
+        <span class="crew-name" data-fallback="{{ Configs.ctf_name }}" x-text="crew.name || $el.dataset.fallback"></span>
+        <span class="crew-rank" x-show="crew.place" x-text="`{% trans %}Rank{% endtrans %} ${crew.place}`"></span>
+      </div>
+      <div class="xp" role="img" :aria-label="`${stats.solved} of ${stats.open} flags captured`">
+        <span :style="`width:${stats.open ? Math.max(3, (stats.solved / stats.open) * 100) : 0}%`"></span>
+      </div>
+      <div class="crew-meta">
+        <span><i class="coin" aria-hidden="true">&#9733;</i><span x-text="crew.score == null ? '0' : Number(crew.score).toLocaleString()"></span> {% trans %}pts{% endtrans %}</span>
+        <span><span x-text="stats.solved"></span> / <span x-text="stats.open"></span> {% trans %}flags{% endtrans %}</span>
+      </div>
+    </section>
+
+    <div class="board-tools">
+      <label class="search plate">
+        <span class="search-key" aria-hidden="true">/</span>
+        <input
+          x-ref="search" type="search" x-model="query" @input="applyQuery()"
+          @keydown.enter.prevent="openFirstMatch()" @keydown.escape="clearQuery()"
+          placeholder="{% trans %}Find a challenge{% endtrans %}" aria-label="{% trans %}Search challenges{% endtrans %}"
+          autocomplete="off" spellcheck="false"
+        >
+      </label>
+      <div class="seg plate" role="group" aria-label="{% trans %}View{% endtrans %}">
+        <button type="button" @click="setView('map')" :aria-pressed="(view === 'map').toString()">{% trans %}Map{% endtrans %}</button>
+        <button type="button" @click="setView('list')" :aria-pressed="(view === 'list').toString()">{% trans %}List{% endtrans %}</button>
+      </div>
+    </div>
+  </header>
+
+  <aside class="legend plate" x-show="loaded && view === 'map'" x-cloak aria-label="{% trans %}Islands{% endtrans %}">
+    <p class="legend-title">{% trans %}Islands{% endtrans %}</p>
+    <ul>
+      <template x-for="r in regions" :key="r.name">
+        <li>
+          <button type="button" @click="flyToRegion(r.name)" :class="{ 'is-complete': r.total && r.solved === r.total, 'is-here': island === r.name }" :aria-pressed="island === r.name">
+            <span class="lg-chip" :style="`background:${r.color}`"></span>
+            <span class="lg-name" x-text="r.title"></span>
+            <span class="lg-count" x-text="`${r.solved}/${r.total}`"></span>
+          </button>
+        </li>
+      </template>
+    </ul>
+    <dl class="legend-keys">
+      <div><dt><span class="key-flag is-open"></span></dt><dd>{% trans %}Open{% endtrans %}</dd></div>
+      <div><dt><span class="key-flag is-solved"></span></dt><dd>{% trans %}Captured{% endtrans %}</dd></div>
+      <div><dt><span class="key-flag is-blood"></span></dt><dd>{% trans %}First blood{% endtrans %}</dd></div>
+      <div><dt><span class="key-cloud"></span></dt><dd>{% trans %}Locked{% endtrans %}</dd></div>
+    </dl>
+    <p class="legend-note hand">{% trans %}clouds hide what you haven't unlocked yet{% endtrans %}</p>
+  </aside>
+
+  <p class="map-hint" x-show="loaded && view === 'map' && !island" x-cloak aria-hidden="true">
+    {% trans %}click an island to land{% endtrans %} <kbd>{% trans %}click{% endtrans %}</kbd> {% trans %}drag to sail{% endtrans %} <kbd>WASD</kbd> {% trans %}zoom{% endtrans %} <kbd>{% trans %}scroll{% endtrans %}</kbd> {% trans %}list{% endtrans %} <kbd>L</kbd> {% trans %}search{% endtrans %} <kbd>/</kbd>
+  </p>
+
+  <div class="map-hud" x-show="loaded && view === 'map'" x-cloak>
+    <div class="hud-zoom plate" role="group" aria-label="{% trans %}Zoom{% endtrans %}">
+      <button type="button" @click="zoom(1.5)" aria-label="{% trans %}Zoom in{% endtrans %}">+</button>
+      <button type="button" @click="zoom(1/1.5)" aria-label="{% trans %}Zoom out{% endtrans %}">&minus;</button>
+      <button type="button" @click="fit()" aria-label="{% trans %}Show whole map{% endtrans %}" class="hud-fit"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg></button>
+    </div>
+  </div>
+
+  <section class="ledger-wrap" x-show="loaded && view === 'list'" x-cloak aria-label="{% trans %}Challenge list{% endtrans %}">
+    <template x-for="g in groups" :key="g.name">
+      <section class="ledger-group">
+        <header>
+          <span class="lg-chip" :style="`background:${g.color}`"></span>
+          <h2 x-text="g.name"></h2>
+          <span class="lg-count" x-text="`${g.solved} / ${g.total}`"></span>
+        </header>
+        <ol class="ledger">
+          <template x-for="c in g.items" :key="c.id">
+            <li>
+              <button
+                type="button" class="ledger-row"
+                :class="{ 'is-solved': c.solved, 'is-locked': c.locked, 'is-anon': c.anon }"
+                :disabled="c.locked || c.anon"
+                @click="openSite(c.id)"
+              >
+                <span class="lr-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="pole" d="M6 3v19"/><path class="cloth" d="M7 4h12l-3 4.5 3 4.5H7z"/></svg></span>
+                <span class="lr-name" x-text="c.anon ? '{% trans %}Uncharted{% endtrans %}' : c.name"></span>
+                <span class="lr-island" x-text="c.island"></span>
+                <span class="lr-blood" x-show="c.blood" :title="`{% trans %}First blood{% endtrans %}: ${c.blood}`"><span class="blood-mark" aria-hidden="true"></span><span class="visually-hidden" x-text="`{% trans %}First blood{% endtrans %}: ${c.blood}`"></span></span>
+                <span class="lr-solves" x-text="c.solves == null ? '' : `${c.solves} {% trans %}solves{% endtrans %}`"></span>
+                <span class="lr-pts" x-text="c.anon ? '' : c.value"></span>
+                <span class="lr-state" x-text="c.solved ? '{% trans %}Captured{% endtrans %}' : (c.locked || c.anon) ? '{% trans %}Locked{% endtrans %}' : '{% trans %}Open{% endtrans %}'"></span>
+              </button>
+            </li>
+          </template>
+        </ol>
+      </section>
+    </template>
+    <p class="ledger-empty" x-show="loaded && !groups.length">{% trans %}No challenges match.{% endtrans %}</p>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+  {{ Assets.js("assets/js/challenges.js") }}
+{% endblock %}

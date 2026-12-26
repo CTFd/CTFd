@@ -1,0 +1,69 @@
+{#
+  The first-blood keeper of an account, with a live preview.
+  keeper_account: "me" (editable by the captain, or the player in users mode)
+                  or an account id (view only).
+  keeper_name:    the team or player name, for the view-only heading.
+#}
+<section class="keeper-card" x-data='KeeperCard({{ keeper_account | tojson }})' x-cloak x-show="ready">
+  <div class="kc-stage">
+    <canvas x-ref="canvas" role="img" :aria-label="describe()"></canvas>
+    <span class="kc-auto" x-show="!saved">{% trans %}automatic{% endtrans %}</span>
+  </div>
+  <div class="kc-body">
+    <div class="eyebrow">{% trans %}First blood keeper{% endtrans %}</div>
+    {% if keeper_account == "me" %}
+      <h3 class="kc-title">{% trans %}Your keeper{% endtrans %}</h3>
+      {% if Configs.user_mode == "teams" %}
+        <p class="kc-lead" x-show="!canEdit">
+          {% trans %}This islander holds every flag your team takes first blood on, for everyone to see. Your team captain picks how it looks.{% endtrans %}
+        </p>
+        <p class="kc-lead" x-show="canEdit">
+          {% trans %}This islander holds every flag your team takes first blood on, for everyone to see. As captain, you pick how it looks.{% endtrans %}
+        </p>
+      {% else %}
+        <p class="kc-lead">
+          {% trans %}This islander holds every flag you take first blood on, for everyone to see. Dress it up.{% endtrans %}
+        </p>
+      {% endif %}
+    {% else %}
+      <h3 class="kc-title">{% trans name=keeper_name %}{{ name }}'s keeper{% endtrans %}</h3>
+      <p class="kc-lead">{% trans %}It holds every flag this account took first blood on.{% endtrans %}</p>
+    {% endif %}
+
+    <template x-if="canEdit">
+      <div class="kc-picker">
+        <template x-for="g in groups" :key="g.key">
+          <div class="kc-row">
+            <span class="kc-label" x-text="g.label"></span>
+            <div class="kc-options" role="radiogroup" :aria-label="g.label">
+              <template x-for="o in g.options" :key="o.value">
+                <button
+                  type="button"
+                  role="radio"
+                  :class="g.swatch ? 'kc-swatch' : 'kc-pill'"
+                  :style="g.swatch ? `--sw: ${o.value}` : ''"
+                  :aria-checked="String(look[g.key] === o.value)"
+                  :aria-label="o.label"
+                  :title="o.label"
+                  :disabled="g.key === 'accent' && o.value === look.outfit"
+                  @click="pick(g.key, o.value)"
+                  x-text="g.swatch ? '' : o.label"
+                ></button>
+              </template>
+            </div>
+          </div>
+        </template>
+
+        <div class="kc-actions">
+          <button type="button" class="btn btn-primary" :disabled="saving || !dirty" @click="save()">
+            <span x-show="!saving">{% trans %}Save keeper{% endtrans %}</span>
+            <span x-show="saving">{% trans %}Saving…{% endtrans %}</span>
+          </button>
+          <button type="button" class="btn btn-outline-secondary" @click="shuffle()">{% trans %}Shuffle{% endtrans %}</button>
+          <button type="button" class="btn btn-link" x-show="saved || dirty" @click="automatic()">{% trans %}Back to automatic{% endtrans %}</button>
+          <span class="kc-status" role="status" x-text="status" :class="error ? 'is-error' : ''"></span>
+        </div>
+      </div>
+    </template>
+  </div>
+</section>

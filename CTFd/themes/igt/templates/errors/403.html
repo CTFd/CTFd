@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% from "errors/_off_map.html" import off_map %}
+
+{% block body_class %}page-error{% endblock %}
+
+{% block content %}
+  {{ off_map("403", error or _("Restricted ground"), _("You do not have access to this area yet.")) }}
+{% endblock %}

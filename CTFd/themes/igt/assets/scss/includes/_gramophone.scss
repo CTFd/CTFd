@@ -1,0 +1,492 @@
+// The gramophone: a mini record in the top bar and a plate with the 3D deck.
+
+.topbar-gramo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+
+  .gramo-disc {
+    position: relative;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: var(--line-thin);
+    background:
+      radial-gradient(circle, var(--ink) 0 1.5px, var(--c, var(--sun)) 2px 4.5px, var(--ink) 5px 100%);
+    // A notch so the turning shows.
+    &::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 1px;
+      width: 2px;
+      height: 4px;
+      margin-left: -1px;
+      background: var(--cream);
+      border-radius: 1px;
+    }
+  }
+
+  &.is-playing .gramo-disc {
+    animation: gramo-spin 1.8s linear infinite;
+  }
+
+  &.is-blocked {
+    color: var(--blood-2);
+    .gramo-disc {
+      box-shadow: 0 0 0 3px var(--sun);
+    }
+  }
+}
+
+@keyframes gramo-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.gramo-media {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 2px;
+  height: 2px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gramo-panel {
+  position: fixed;
+  z-index: 1045;
+  top: calc(var(--nav-h) + 0.6rem);
+  right: 1rem;
+  width: min(380px, calc(100vw - 2rem));
+  max-height: calc(100vh - var(--nav-h) - 1.6rem);
+  overflow: auto;
+  padding: 0.9rem 1rem 1rem;
+  background: var(--cream);
+  border: var(--line);
+  border-radius: var(--r);
+  box-shadow: var(--shadow-lg);
+  color: var(--ink);
+  outline: none;
+}
+
+.gramo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.gramo-name {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 1.35rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.gramo-x {
+  width: 34px;
+  height: 34px;
+  line-height: 1;
+  font-size: 1.4rem;
+  border: var(--line-thin);
+  border-radius: var(--r-sm);
+  background: var(--paper);
+  box-shadow: 2px 2px 0 var(--ink);
+  color: var(--ink);
+
+  &:hover {
+    background: var(--sun);
+  }
+}
+
+.gramo-stage {
+  position: relative;
+  height: 250px;
+  border: var(--line-thin);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  // A sea-blue room with a sunny floor, like the board.
+  background:
+    linear-gradient(to bottom, transparent 64%, var(--sand) 64%),
+    var(--sea-2);
+
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  &.no-gl canvas {
+    display: none;
+  }
+  &.no-gl::after {
+    content: "♪";
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 5rem;
+    color: var(--cream);
+  }
+}
+
+.gramo-notes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.gramo-note {
+  position: absolute;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+  -webkit-text-stroke: 1.5px var(--ink);
+  paint-order: stroke fill;
+  transform: translate(-50%, -50%);
+  animation: gramo-note 2.4s var(--ease) forwards;
+}
+
+@keyframes gramo-note {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--dx) * 0.2), -90%) scale(1) rotate(var(--rot));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), -420%) scale(0.9) rotate(calc(var(--rot) * -1));
+  }
+}
+
+.gramo-now {
+  display: flex;
+  flex-direction: column;
+  margin: 0.75rem 0 0.5rem;
+  min-width: 0;
+}
+
+.gramo-kicker {
+  font-family: var(--hand);
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: var(--ink-2);
+  line-height: 1;
+}
+
+.gramo-title {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 1.55rem;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.gramo-artist {
+  color: var(--ink-2);
+  font-size: 0.95rem;
+}
+
+.gramo-bar {
+  position: relative;
+  height: 12px;
+  border: var(--line-thin);
+  border-radius: 999px;
+  background: var(--paper);
+  overflow: hidden;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--sea-2);
+    outline-offset: 2px;
+  }
+
+  &.is-house {
+    cursor: default;
+    .gramo-fill {
+      background: repeating-linear-gradient(90deg, var(--c) 0 10px, var(--paper) 10px 16px);
+    }
+  }
+}
+
+.gramo-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--c, var(--sun));
+  border-right: 2px solid var(--ink);
+}
+
+.gramo-time {
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--ink-2);
+  text-align: right;
+}
+
+.gramo-error {
+  margin: 0.25rem 0 0;
+  color: var(--blood-2);
+  font-size: 0.9rem;
+}
+
+.gramo-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+.gramo-btn {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: var(--line-thin);
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 2px 2px 0 var(--ink);
+  color: var(--ink);
+  transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+
+  svg {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--cream-2);
+  }
+
+  &:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 0 0 0 var(--ink);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+  }
+
+  &.gramo-play {
+    width: 54px;
+    height: 54px;
+    border: var(--line);
+    background: var(--sun);
+    box-shadow: var(--shadow-sm);
+
+    svg {
+      width: 26px;
+      height: 26px;
+    }
+  }
+}
+
+.gramo-vol {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: auto;
+  color: var(--ink);
+
+  svg {
+    width: 22px;
+    height: 22px;
+    fill: currentColor;
+    flex: none;
+  }
+
+  input {
+    width: 92px;
+    accent-color: var(--ink);
+  }
+}
+
+.gramo-records {
+  margin-top: 0.8rem;
+  border-top: var(--line-thin);
+  padding-top: 0.6rem;
+}
+
+.gramo-list-toggle {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.2rem 0;
+  border: 0;
+  background: none;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.05rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+
+  &::after {
+    content: "▾";
+    margin-left: 0.5rem;
+  }
+  &[aria-expanded="true"]::after {
+    content: "▴";
+  }
+  .mono {
+    margin-left: auto;
+    font-size: 0.85rem;
+  }
+}
+
+.gramo-list {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  max-height: 240px;
+  overflow: auto;
+
+  button {
+    display: grid;
+    grid-template-columns: 14px 1fr;
+    column-gap: 0.55rem;
+    align-items: center;
+    width: 100%;
+    padding: 0.35rem 0.5rem;
+    border: 2px solid transparent;
+    border-radius: var(--r-sm);
+    background: none;
+    text-align: left;
+    color: var(--ink);
+
+    &:hover {
+      background: var(--cream-2);
+    }
+
+    &.is-current {
+      background: var(--sun);
+      border-color: var(--ink);
+    }
+  }
+}
+
+.gramo-dot {
+  grid-row: span 2;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+}
+
+.gramo-li-title {
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.gramo-li-artist {
+  grid-column: 2;
+  font-size: 0.8rem;
+  color: var(--ink-2);
+  line-height: 1.2;
+}
+
+.gramo-foot {
+  margin: 0.8rem 0 0;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+
+// Calm and reduced motion: nothing spins or floats; the music still plays.
+html[data-calm="1"] {
+  .topbar-gramo.is-playing .gramo-disc {
+    animation: none;
+  }
+  .gramo-note {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topbar-gramo.is-playing .gramo-disc {
+    animation: none;
+  }
+  .gramo-note {
+    display: none;
+  }
+}
+
+// ----- handling the deck -----
+
+.gramo-head {
+  gap: 0.4rem;
+  .gramo-name {
+    margin-right: auto;
+  }
+}
+
+.gramo-grow svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gramo-stage {
+  canvas {
+    cursor: grab;
+    touch-action: none;
+  }
+  canvas.is-dragging {
+    cursor: grabbing !important;
+  }
+}
+
+.gramo-reset {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  padding: 0.1rem 0.55rem 0.2rem;
+  border: var(--line-thin);
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow: 2px 2px 0 var(--ink);
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ink);
+
+  &:hover {
+    background: var(--sun);
+  }
+}
+
+.gramo-hint {
+  margin: 0.35rem 0 0;
+  font-family: var(--hand);
+  font-weight: 700;
+  font-size: 1.05rem;
+  line-height: 1.1;
+  color: var(--ink-2);
+}
+
+// Bigger: room to look at the picture on the record.
+.gramo-panel.is-big {
+  width: min(760px, calc(100vw - 2rem));
+
+  .gramo-stage {
+    height: min(480px, calc(100vh - var(--nav-h) - 22rem));
+    min-height: 300px;
+  }
+}

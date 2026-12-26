@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% from "errors/_off_map.html" import off_map %}
+
+{% block body_class %}page-error{% endblock %}
+
+{% block content %}
+  {{ off_map("502", _("Station unreachable"), _("The server behind this page did not answer. Try again shortly.")) }}
+{% endblock %}

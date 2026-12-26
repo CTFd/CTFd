@@ -1,0 +1,230 @@
+// ---------- landing: "/" ----------
+// The archipelago render fills the screen; the copy sits on a cream plate on
+// the left, where the render keeps open sea.
+
+.landing {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  margin-top: calc(-1 * var(--nav-h));
+  padding-top: var(--nav-h);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  border-bottom: var(--line);
+  background: var(--sea-2);
+}
+
+.landing-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+
+  picture,
+  img,
+  .landing-world {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  img {
+    object-fit: cover;
+    object-position: 60% 50%;
+  }
+
+  // The live world fades in over the still once its first frame is drawn.
+  .landing-world {
+    display: block;
+    opacity: 0;
+    transition: opacity 900ms ease;
+  }
+}
+
+.landing.is-live .landing-world {
+  opacity: 1;
+}
+
+// "Open the map": the hero becomes a full-screen overlay while the camera
+// flies up into the board's frame; the copy and the compass get out of the way.
+.is-swooping,
+.is-swooping body {
+  overflow: hidden;
+}
+
+.landing.is-flying {
+  position: fixed;
+  inset: 0;
+  z-index: 1030;
+  margin: 0;
+  border-bottom: 0;
+
+  .landing-art {
+    position: fixed;
+  }
+
+  .landing-copy {
+    animation: none;
+    transition:
+      transform 620ms cubic-bezier(0.55, 0, 0.75, 0.2),
+      opacity 420ms ease 160ms;
+    transform: translateX(-120%) rotate(-8deg);
+    opacity: 0;
+  }
+
+  .landing-north {
+    transition: transform 500ms ease, opacity 400ms ease;
+    transform: scale(0.4) rotate(160deg);
+    opacity: 0;
+  }
+}
+
+.landing-copy {
+  position: relative;
+  width: min(580px, calc(100% - 2.5rem));
+  margin: 2.5rem 0 3rem max(1.25rem, 5vw);
+  padding: 1.6rem 1.9rem 1.7rem;
+  background: var(--cream);
+  border: var(--line);
+  border-radius: 24px;
+  box-shadow: 8px 8px 0 var(--ink);
+  transform: rotate(-1deg);
+  animation: landing-in 700ms var(--spring) both;
+
+  h1 {
+    font-size: clamp(3rem, 6.4vw, 5.4rem);
+    line-height: 0.92;
+    margin: 0.5rem 0 0.9rem;
+    color: var(--sun);
+    -webkit-text-stroke: 2px var(--ink);
+    paint-order: stroke fill;
+    text-shadow: 5px 5px 0 var(--ink);
+    text-transform: uppercase;
+  }
+}
+
+.landing-lede {
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ink-2);
+  max-width: 42ch;
+  margin-bottom: 1.4rem;
+}
+
+.landing-clock {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin-bottom: 1.4rem;
+  padding: 0.5rem 1rem 0.55rem;
+  background: var(--ink);
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 var(--blood);
+
+  .eyebrow {
+    color: var(--cream);
+  }
+}
+
+.landing-clock-time {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(2.2rem, 4.4vw, 3.4rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--sun);
+}
+
+.landing-clock[data-state="before"] .landing-clock-time {
+  color: var(--lagoon);
+}
+
+.landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  margin-bottom: 1.4rem;
+
+  .btn {
+    --bs-btn-font-size: 1.35rem;
+    --bs-btn-padding-y: 0.55rem;
+    --bs-btn-padding-x: 1.5rem;
+  }
+}
+
+.landing-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+
+  div {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.25rem 0.7rem;
+    border: var(--line-thin);
+    border-radius: 999px;
+    background: var(--paper);
+  }
+
+  dt {
+    font-size: 0.75rem;
+  }
+
+  dd {
+    margin: 0;
+    font-family: var(--display) !important;
+    font-weight: 800;
+    font-size: 1rem;
+  }
+}
+
+.landing-north {
+  position: absolute;
+  right: max(1.25rem, 3vw);
+  bottom: 1.5rem;
+  width: 64px;
+  height: 64px;
+  padding: 6px;
+  background: var(--sun);
+  border: var(--line);
+  border-radius: 50%;
+  box-shadow: var(--shadow);
+}
+
+.landing-brief {
+  padding-top: 3rem;
+}
+
+@keyframes landing-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) rotate(-4deg) scale(0.96);
+  }
+}
+
+@media (max-width: 760px) {
+  .landing {
+    align-items: flex-end;
+  }
+
+  .landing-art {
+    bottom: auto;
+    height: 52svh;
+  }
+
+  .landing-copy {
+    margin: 42svh auto 1.5rem;
+    width: calc(100% - 1.6rem);
+    padding: 1.2rem 1.2rem 1.3rem;
+    transform: none;
+  }
+
+  .landing-north {
+    display: none;
+  }
+}

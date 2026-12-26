@@ -1,0 +1,222 @@
+{% set ep = request.endpoint or '' %}
+<nav class="topbar navbar navbar-expand-lg fixed-top" aria-label="{% trans %}Main{% endtrans %}">
+  <div class="topbar-inner">
+    <a href="{{ url_for('views.static_html', route='/') }}" class="brand">
+      {% if Configs.ctf_logo %}
+        <img class="brand-logo" src="{{ url_for('views.files', path=Configs.ctf_logo) }}" alt="" height="22">
+      {% else %}
+        <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+          <path class="paper" d="M34.51 10.64 L33.17 5.52 C46.43 6.10 57.16 16.42 58.38 29.5 L63.5 29.5 L63.5 34.5 L58.38 34.5 C57.20 47.14 47.14 57.20 34.5 58.38 L34.5 63.5 L29.5 63.5 L29.5 58.38 C16.86 57.20 6.79 47.14 5.61 34.5 L0.5 34.5 L0.5 29.5 L5.61 29.5 C6.84 16.42 17.56 6.10 30.82 5.52 L29.48 10.64 C19.61 11.79 11.78 19.62 10.64 29.5 L12 29.5 L12 34.5 L10.64 34.5 C11.78 44.37 19.62 52.21 29.5 53.35 L29.5 52 L31.5 52 L27 34 L37 34 L32.5 52 L34.5 52 L34.5 53.35 C44.37 52.21 52.21 44.37 53.35 34.5 L52 34.5 L52 29.5 L53.35 29.5 C52.21 19.62 44.38 11.79 34.51 10.64 Z"/>
+          <path class="needle" d="M32 5 L37.5 32 L26.5 32 Z"/>
+        </svg>
+      {% endif %}
+      <span class="brand-name">{{ Configs.ctf_name }}</span>
+    </a>
+
+    <button
+        class="navbar-toggler topbar-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#base-navbars"
+        aria-controls="base-navbars" aria-expanded="false" aria-label="{% trans %}Toggle navigation{% endtrans %}"
+    >
+      <span></span><span></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="base-navbars">
+      <ul class="navbar-nav topbar-links">
+        <li class="nav-item">
+          <a class="nav-link {{ 'active' if ep.startswith('challenges') }}" href="{{ url_for('challenges.listing') }}">
+            {% trans %}Map{% endtrans %}
+          </a>
+        </li>
+
+        {% if Configs.account_visibility != 'admins' and Configs.score_visibility != 'admins' %}
+          <li class="nav-item">
+            <a class="nav-link {{ 'active' if ep.startswith('scoreboard') }}" href="{{ url_for('scoreboard.listing') }}">
+              {% trans %}Scoreboard{% endtrans %}
+            </a>
+          </li>
+        {% endif %}
+
+        {% if Configs.account_visibility != 'admins' %}
+          {% if Configs.user_mode == 'teams' %}
+            <li class="nav-item">
+              <a class="nav-link {{ 'active' if ep == 'teams.listing' }}" href="{{ url_for('teams.listing') }}">
+                {% trans %}Teams{% endtrans %}
+              </a>
+            </li>
+          {% endif %}
+          <li class="nav-item">
+            <a class="nav-link {{ 'active' if ep == 'users.listing' }}" href="{{ url_for('users.listing') }}">
+              {% trans %}Users{% endtrans %}
+            </a>
+          </li>
+        {% endif %}
+
+        {% for page in Plugins.user_menu_pages %}
+          <li class="nav-item">
+            <a class="nav-link {{ 'active' if request.path == page.route }}" href="{{ page.route }}" {% if page.link_target %}target="{{ page.link_target }}"{% endif %}>
+              {{ page.title }}
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+
+      <div class="topbar-clock" x-data="Clock" x-show="label" x-cloak :data-state="state" role="timer" aria-live="off">
+        <span class="clock-dot" aria-hidden="true"></span>
+        <span class="clock-prefix" x-text="prefix"></span>
+        <span class="clock-time" x-text="label"></span>
+      </div>
+
+      <ul class="navbar-nav topbar-account">
+        {% if authed() %}
+          {% if is_admin() %}
+            <li class="nav-item">
+              <a class="nav-link" href="{{ url_for('admin.view') }}">{% trans %}Admin{% endtrans %}</a>
+            </li>
+          {% endif %}
+
+          <li class="nav-item">
+            <a class="nav-link {{ 'active' if ep == 'views.notifications' }}" href="{{ url_for('views.notifications') }}">
+              {% trans %}Notices{% endtrans %}
+              <span x-data x-show="$store.unread_count > 0" x-text="$store.unread_count" class="badge bg-danger badge-notification" x-cloak></span>
+            </a>
+          </li>
+
+          {% if Configs.user_mode == "teams" %}
+            <li class="nav-item">
+              <a class="nav-link {{ 'active' if ep == 'teams.private' }}" href="{{ url_for('teams.private') }}">{% trans %}Team{% endtrans %}</a>
+            </li>
+          {% endif %}
+
+          <li class="nav-item dropdown">
+            <button class="nav-link dropdown-toggle topbar-user" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+              {{ User.name }}
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item" href="{{ url_for('users.private') }}">{% trans %}Profile{% endtrans %}</a></li>
+              <li><a class="dropdown-item" href="{{ url_for('views.settings') }}">{% trans %}Settings{% endtrans %}</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item" href="{{ url_for('auth.logout') }}">{% trans %}Log out{% endtrans %}</a></li>
+            </ul>
+          </li>
+        {% else %}
+          {% if registration_visible() %}
+            <li class="nav-item">
+              <a class="nav-link {{ 'active' if ep == 'auth.register' }}" href="{{ url_for('auth.register') }}">{% trans %}Register{% endtrans %}</a>
+            </li>
+          {% endif %}
+          <li class="nav-item">
+            <a class="nav-link topbar-cta {{ 'active' if ep == 'auth.login' }}" href="{{ url_for('auth.login') }}">{% trans %}Log in{% endtrans %}</a>
+          </li>
+        {% endif %}
+
+        <li class="nav-item dropdown">
+          <button class="nav-link dropdown-toggle mono topbar-lang" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{% trans %}Change language{% endtrans %}">
+            {{ (get_locale() or 'en') | upper }}
+          </button>
+          <form x-data="LanguageForm">
+            <ul class="dropdown-menu dropdown-menu-end">
+              {% set curr_lang = get_locale() %}
+              {%- for lang in Languages.names.items() %}
+              <li>
+                  <span class="dropdown-item {{ 'active' if (curr_lang == lang[0]) }}" @click="set" value="{{ lang[0] }}" role="button">
+                    {{ lang[1] }}
+                  </span>
+              </li>
+              {%- endfor %}
+            </ul>
+          </form>
+        </li>
+
+        <li class="nav-item" x-data="Gramophone" @keydown.escape.window="close()">
+          <button class="nav-link topbar-gramo" type="button" @click="toggleOpen()"
+                  :class="{ 'is-playing': playing, 'is-blocked': blocked }"
+                  :aria-expanded="open.toString()" aria-controls="gramo-panel"
+                  :title="playing ? track.title : '{% trans %}Music{% endtrans %}'">
+            <span class="gramo-disc" aria-hidden="true" :style="{ '--c': track.color }"></span>
+            <span x-text="blocked ? '{% trans %}Resume{% endtrans %}' : '{% trans %}Music{% endtrans %}'">{% trans %}Music{% endtrans %}</span>
+          </button>
+
+          <template x-teleport="body">
+            <section id="gramo-panel" class="gramo-panel" x-show="open" x-cloak x-ref="panel" tabindex="-1"
+                     role="dialog" aria-label="{% trans %}Gramophone{% endtrans %}" @click.outside="$event.target.closest('.topbar-gramo') || close()"
+                     :class="{ 'is-big': big }" :style="{ '--c': track.color }">
+              <header class="gramo-head">
+                <h2 class="gramo-name">{% trans %}Gramophone{% endtrans %}</h2>
+                <button class="gramo-x gramo-grow" type="button" @click="grow()" :aria-pressed="big.toString()"
+                        :aria-label="big ? '{% trans %}Smaller{% endtrans %}' : '{% trans %}Bigger{% endtrans %}'">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path x-show="!big" d="M4 10V4h6M20 14v6h-6M4 4l6 6M20 20l-6-6"/><path x-show="big" d="M10 4v6H4M14 20v-6h6M4 4l6 6M20 20l-6-6"/></svg>
+                </button>
+                <button class="gramo-x" type="button" @click="close()" aria-label="{% trans %}Close{% endtrans %}">&times;</button>
+              </header>
+
+              <div class="gramo-stage" x-ref="stage">
+                <canvas x-ref="canvas" aria-label="{% trans %}The gramophone. Drag to turn it, click the record to play or pause, drag the arm to move through the song.{% endtrans %}" role="img"></canvas>
+                <div class="gramo-notes" x-ref="notes" aria-hidden="true"></div>
+                <button type="button" class="gramo-reset" @click="resetView()">{% trans %}Front view{% endtrans %}</button>
+              </div>
+              <p class="gramo-hint">{% trans %}drag to turn · click the record · drag the arm to skip{% endtrans %}</p>
+
+              <div class="gramo-now" aria-live="polite">
+                <span class="gramo-kicker" x-text="playing ? '{% trans %}Now playing{% endtrans %}' : '{% trans %}On the deck{% endtrans %}'"></span>
+                <strong class="gramo-title" x-text="track.title"></strong>
+                <span class="gramo-artist" x-text="track.artist"></span>
+              </div>
+
+              <div class="gramo-bar" role="slider" tabindex="0" aria-label="{% trans %}Position{% endtrans %}"
+                   :aria-valuenow="Math.round(time)" aria-valuemin="0" :aria-valuemax="Math.round(duration)"
+                   :class="{ 'is-house': isHouse }" @click="seek($event)" @keydown.arrow-left.prevent="seek($event)" @keydown.arrow-right.prevent="seek($event)">
+                <span class="gramo-fill" :style="`width: ${isHouse ? 100 : progress * 100}%`"></span>
+              </div>
+              <div class="gramo-time mono" x-text="timeLabel"></div>
+              <p class="gramo-error" x-show="error" x-text="error"></p>
+
+              <div class="gramo-controls">
+                <button type="button" class="gramo-btn" @click="step(-1)" :disabled="!tracks.length" aria-label="{% trans %}Previous record{% endtrans %}">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h3v14H6zM20 5v14L10 12z"/></svg>
+                </button>
+                <button type="button" class="gramo-btn gramo-play" @click="toggle()" :aria-label="playing ? '{% trans %}Pause{% endtrans %}' : '{% trans %}Play{% endtrans %}'">
+                  <svg x-show="!playing" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                  <svg x-show="playing" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+                </button>
+                <button type="button" class="gramo-btn" @click="step(1)" :disabled="!tracks.length" aria-label="{% trans %}Next record{% endtrans %}">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5h3v14h-3zM4 5v14l10-7z"/></svg>
+                </button>
+                <label class="gramo-vol">
+                  <span class="visually-hidden">{% trans %}Volume{% endtrans %}</span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                  <input type="range" min="0" max="1" step="0.01" :value="vol" @input="setVol($event.target.value)">
+                </label>
+              </div>
+
+              <template x-if="tracks.length">
+                <div class="gramo-records">
+                  <button type="button" class="gramo-list-toggle" @click="listOpen = !listOpen" :aria-expanded="listOpen.toString()">
+                    <span>{% trans %}Records{% endtrans %}</span> <span class="mono" x-text="tracks.length"></span>
+                  </button>
+                  <ol class="gramo-list" x-show="listOpen">
+                    <template x-for="(t, i) in tracks" :key="t.id">
+                      <li>
+                        <button type="button" @click="pick(i)" :class="{ 'is-current': i === index }" :aria-current="i === index ? 'true' : null">
+                          <span class="gramo-dot" :style="`background: ${t.color}`"></span>
+                          <span class="gramo-li-title" x-text="t.title"></span>
+                          <span class="gramo-li-artist" x-text="t.artist"></span>
+                        </button>
+                      </li>
+                    </template>
+                  </ol>
+                </div>
+              </template>
+              <p class="gramo-foot" x-show="!tracks.length">{% trans %}The house record, played live in your browser.{% endtrans %}</p>
+            </section>
+          </template>
+        </li>
+
+        <li class="nav-item" x-data="CalmToggle">
+          <button class="nav-link topbar-calm" type="button" @click="toggle()" :aria-pressed="on.toString()" title="{% trans %}Stop all motion{% endtrans %}">
+            <span class="calm-box" aria-hidden="true"></span>{% trans %}Calm{% endtrans %}
+          </button>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>

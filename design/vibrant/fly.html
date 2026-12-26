@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IGT CTF landing flight</title>
+<!--
+  One frame of the landing's "Open the map" flight, from the theme's own
+  modules (map/flight.js), with made-up categories. For reviewing the flight
+  headless (see README.md). Query: ?w=1600&h=900&p=0.5   (p: 0 = landing, 1 = board)
+  &end=1 renders the hand-off frame with the board's orthographic camera.
+-->
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../CTFd/themes/igt/node_modules/three/build/three.module.js",
+    "three/addons/": "../../CTFd/themes/igt/node_modules/three/examples/jsm/"
+  }
+}
+</script>
+<style>
+  html, body { margin: 0; background: #164a70; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script type="module">
+  import { buildLayout } from "../../CTFd/themes/igt/assets/js/map/layout.js";
+  import { World } from "../../CTFd/themes/igt/assets/js/map/world3d.js";
+  import { restingView, boardView, flightView, orbit, easeInOut } from "../../CTFd/themes/igt/assets/js/map/flight.js";
+
+  const q = new URLSearchParams(location.search);
+  const W = Number(q.get("w") || 1600);
+  const H = Number(q.get("h") || 900);
+  const P = Number(q.get("p") || 0);
+
+  const cats = ["Web", "Pwn", "Crypto", "Reverse", "Forensics", "Misc", "Hardware"];
+  const challenges = [];
+  let id = 1;
+  cats.forEach((cat, ci) => {
+    for (let k = 0; k < 5 + (ci % 2); k++) {
+      challenges.push({ id, name: `${cat} ${k + 1}`, category: cat, value: 100 + ((id * 37) % 5) * 100,
+        solves: 3 + (id % 9), solved_by_me: (id * 7) % 5 === 0, type: id === 9 || id === 26 ? "hidden" : "standard", tags: [] });
+      id++;
+    }
+  });
+  window.init = { userMode: "teams", teamId: null, userId: null };
+
+  const layout = buildLayout(challenges, {});
+  const canvas = document.getElementById("c");
+  canvas.style.width = W + "px";
+  canvas.style.height = H + "px";
+  const world = new World(canvas);
+  world.build(layout);
+  world.setSites(layout.sites, { bloods: new Map([[3, { account_id: 1 }]]), me: null, dim: new Set() });
+  world.setSize(W, H, 1);
+
+  const to = boardView(layout.bounds, W, H);
+  if (q.get("end")) {
+    world.setView(to.fit.cx, to.fit.cy, to.fit.scale, W, H, 1);
+  } else {
+    const v = flightView(restingView(layout.bounds, W, H), to, easeInOut(P));
+    world.setOrbit(orbit(v), W, H, 1);
+  }
+  let t = 6.2;
+  for (let i = 0; i < 4; i++) world.render(t += 0.016, 0.016, true);
+  document.title = "ready";
+</script>
+</body>
+</html>

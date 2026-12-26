@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IGT CTF · archipelago direction (mock)</title>
+<style>
+  :root {
+    --ink: #1b1630;
+    --cream: #fff4dc;
+    --paper: #fffaf0;
+    --sun: #ffc93c;
+    --blood: #ff3b4e;
+    --sea: #1f5f8b;
+    --lagoon: #62d3d0;
+    --volcano: #e2553a;
+    --shadow: 4px 4px 0 var(--ink);
+    --display: "Bahnschrift", "Segoe UI Black", system-ui, sans-serif;
+    --body: "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; font-family: var(--body); color: var(--ink); }
+  body { background: var(--sea) url("out/world.png") center / cover no-repeat; position: relative; }
+
+  /* Panels: cream plates, 3px ink outline, hard offset shadow. No blur, no glass. */
+  .plate { background: var(--cream); border: 3px solid var(--ink); box-shadow: var(--shadow); border-radius: 14px; }
+  .display { font-family: var(--display); font-weight: 700; font-stretch: condensed; letter-spacing: 0.01em; }
+
+  /* ---------- top HUD ---------- */
+  .logo { position: absolute; left: 32px; top: 26px; padding: 10px 22px 12px; transform: rotate(-3deg); background: var(--sun); }
+  .logo b { font-size: 46px; line-height: 0.9; display: block; }
+  .logo small { font-family: var(--display); font-size: 15px; letter-spacing: 0.12em; }
+
+  .clock { position: absolute; left: 50%; top: 26px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 10px 24px; }
+  .clock .lbl { font-family: var(--display); font-size: 16px; letter-spacing: 0.1em; }
+  .clock .t { font-family: var(--display); font-size: 40px; font-variant-numeric: tabular-nums; }
+  .clock .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--blood); border: 2px solid var(--ink); }
+
+  .team { position: absolute; right: 32px; top: 26px; padding: 14px 20px; width: 380px; }
+  .team-top { display: flex; align-items: baseline; justify-content: space-between; }
+  .team-name { font-size: 30px; }
+  .rank { font-family: var(--display); font-size: 18px; background: var(--ink); color: var(--sun); padding: 2px 10px; border-radius: 8px; }
+  .xp { margin-top: 10px; height: 18px; border: 3px solid var(--ink); border-radius: 10px; background: var(--paper); overflow: hidden; }
+  .xp span { display: block; height: 100%; width: 34%; background: repeating-linear-gradient(-45deg, var(--sun) 0 10px, #ffb21f 10px 20px); border-right: 3px solid var(--ink); }
+  .team-meta { display: flex; justify-content: space-between; margin-top: 8px; font-family: var(--display); font-size: 17px; }
+  .coin { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--sun); border: 2px solid var(--ink); font-size: 12px; vertical-align: -4px; margin-right: 4px; }
+
+  /* ---------- island name ribbons in the world ---------- */
+  .ribbon { position: absolute; transform: translate(-50%, 0) rotate(-2deg); padding: 6px 16px 7px; font-family: var(--display); font-size: 22px; font-weight: 700; background: var(--paper); border: 3px solid var(--ink); border-radius: 10px; box-shadow: 3px 3px 0 var(--ink); white-space: nowrap; }
+  .ribbon em { font-style: normal; font-size: 15px; margin-left: 8px; padding: 1px 8px; border-radius: 6px; background: var(--ink); color: var(--paper); }
+  .ribbon.active { background: var(--volcano); color: var(--paper); transform: translate(-50%, 0) rotate(-2deg) scale(1.12); }
+  .ribbon.fog { background: #e8eef5; color: #6b7690; border-style: dashed; }
+
+  /* ---------- selected island panel ---------- */
+  .island { position: absolute; right: 32px; top: 200px; width: 470px; overflow: hidden; }
+  .island-head { background: var(--volcano); color: var(--paper); padding: 18px 22px 16px; border-bottom: 3px solid var(--ink); position: relative; }
+  .island-head .kicker { font-family: var(--display); font-size: 15px; letter-spacing: 0.14em; opacity: 0.9; }
+  .island-head h2 { font-family: var(--display); font-size: 44px; line-height: 1; margin-top: 4px; }
+  .pips { display: flex; gap: 6px; margin-top: 12px; }
+  .pips i { width: 34px; height: 12px; border-radius: 6px; border: 2px solid var(--ink); background: rgba(255,255,255,0.35); }
+  .pips i.on { background: var(--sun); }
+  .list { padding: 14px; display: grid; gap: 12px; }
+  .chal { display: grid; grid-template-columns: 52px 1fr auto; gap: 14px; align-items: center; padding: 12px 14px; background: var(--paper); border: 3px solid var(--ink); border-radius: 12px; }
+  .chal .ico { width: 52px; height: 52px; border-radius: 12px; border: 3px solid var(--ink); display: grid; place-items: center; font-family: var(--display); font-size: 24px; }
+  .chal h3 { font-family: var(--display); font-size: 24px; line-height: 1.05; }
+  .chal p { font-size: 14px; margin-top: 3px; color: #4a4560; }
+  .pts { font-family: var(--display); font-size: 22px; background: var(--sun); border: 3px solid var(--ink); border-radius: 10px; padding: 2px 10px; }
+  .chal.done { background: #fff1c4; }
+  .chal.done .ico { background: var(--sun); }
+  .chal.open .ico { background: var(--paper); }
+  .chal.blood .ico { background: var(--blood); color: var(--paper); }
+  .chal.locked { background: #e8eef5; border-style: dashed; color: #6b7690; }
+  .chal.locked .ico { background: #d5dde8; border-style: dashed; }
+  .tag { display: inline-block; font-family: var(--display); font-size: 13px; letter-spacing: 0.06em; padding: 1px 7px; border-radius: 6px; border: 2px solid var(--ink); margin-left: 6px; vertical-align: 3px; }
+  .tag.b { background: var(--blood); color: var(--paper); }
+  .sail { margin: 0 14px 16px; width: calc(100% - 28px); padding: 14px; font-family: var(--display); font-size: 26px; background: var(--lagoon); border: 3px solid var(--ink); border-radius: 12px; box-shadow: var(--shadow); text-align: center; }
+
+  /* ---------- first-blood toast ---------- */
+  .toast { position: absolute; left: 50%; top: 120px; transform: translateX(-50%) rotate(-1.5deg); display: flex; align-items: center; gap: 16px; padding: 12px 24px 12px 14px; background: var(--blood); color: var(--paper); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 6px 6px 0 var(--ink); }
+  .toast .burst { width: 58px; height: 58px; background: var(--sun); border: 3px solid var(--ink); clip-path: polygon(50% 0, 61% 30%, 95% 20%, 72% 47%, 100% 70%, 65% 70%, 60% 100%, 45% 74%, 15% 95%, 26% 64%, 0 45%, 32% 38%, 18% 8%, 44% 26%); }
+  .toast b { font-family: var(--display); font-size: 30px; display: block; line-height: 1; }
+  .toast span { font-size: 17px; }
+
+  /* ---------- bottom: legend + minimap ---------- */
+  .legend { position: absolute; left: 32px; bottom: 30px; display: flex; gap: 12px; padding: 12px 16px; font-family: var(--display); font-size: 18px; align-items: center; }
+  .legend .f { width: 16px; height: 12px; border: 2px solid var(--ink); display: inline-block; margin-right: 6px; clip-path: polygon(0 0, 100% 10%, 100% 90%, 0 100%); }
+  .hint { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); font-family: var(--display); font-size: 18px; color: var(--paper); text-shadow: 2px 2px 0 var(--ink); letter-spacing: 0.04em; }
+  .hint kbd { font-family: var(--display); background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 6px; padding: 0 7px; box-shadow: 2px 2px 0 var(--ink); margin: 0 4px; }
+  .note { position: absolute; left: 640px; top: 540px; font-family: "Segoe Print", "Comic Sans MS", cursive; font-size: 22px; color: var(--paper); transform: rotate(-6deg); text-shadow: 2px 2px 0 var(--ink); }
+</style>
+</head>
+<body>
+  <div class="logo plate display"><b>IGT CTF</b><small>ARCHIPELAGO · 2026</small></div>
+
+  <div class="clock plate"><span class="dot"></span><span class="lbl">ENDS IN</span><span class="t">17:32:55</span></div>
+
+  <div class="team plate">
+    <div class="team-top"><span class="team-name display">Accept622</span><span class="rank">RANK #4</span></div>
+    <div class="xp"><span></span></div>
+    <div class="team-meta"><span><i class="coin">★</i>2,840 pts</span><span>12 / 35 flags</span></div>
+  </div>
+
+  <!-- island ribbons (placed over the render) -->
+  <div class="ribbon" style="left:180px; top:500px">Web Harbour<em>3/6</em></div>
+  <div class="ribbon active" style="left:690px; top:470px">Mount Overflow<em>2/4</em></div>
+  <div class="ribbon" style="left:1310px; top:60px">Cipher Glacier<em>1/4</em></div>
+  <div class="ribbon" style="left:560px; top:700px">Reverse Mesa<em>0/4</em></div>
+  <div class="ribbon" style="left:1250px; top:780px">Forensic Jungle<em>1/4</em></div>
+  <div class="ribbon fog" style="left:1790px; top:660px">Uncharted</div>
+
+  <div class="note" style="left:1000px; top:950px">fog hides what you haven't unlocked yet</div>
+
+  <div class="toast"><div class="burst"></div><div><b>FIRST BLOOD!</b><span>Cartographers2152 planted the flag on <strong>Heap Caldera</strong></span></div></div>
+
+  <section class="island plate">
+    <header class="island-head">
+      <div class="kicker display">PWN · ISLAND 2 OF 6</div>
+      <h2>Mount Overflow</h2>
+      <div class="pips"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+    </header>
+    <div class="list">
+      <div class="chal blood"><div class="ico">!</div><div><h3>Heap Caldera <span class="tag b">1ST BLOOD</span></h3><p>Cartographers2152 · 4 min ago</p></div><span class="pts">450</span></div>
+      <div class="chal done"><div class="ico">✓</div><div><h3>Stack Smash Summit</h3><p>Captured by you · 31 solves</p></div><span class="pts">150</span></div>
+      <div class="chal open"><div class="ico">?</div><div><h3>Ash Format String</h3><p>9 teams have it</p></div><span class="pts">300</span></div>
+      <div class="chal locked"><div class="ico">🔒</div><div><h3>Magma Kernel</h3><p>Opens after Heap Caldera</p></div><span class="pts">500</span></div>
+    </div>
+    <div class="sail plate">Plant a flag ⚑</div>
+  </section>
+
+  <div class="legend plate">
+    <span><i class="f" style="background:#fff"></i>Open</span>
+    <span><i class="f" style="background:var(--sun)"></i>Captured</span>
+    <span><i class="f" style="background:var(--blood)"></i>First blood</span>
+    <span>☁ Fog: locked</span>
+  </div>
+  <div class="hint">drag to sail <kbd>WASD</kbd> zoom <kbd>scroll</kbd> list view <kbd>L</kbd></div>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IGT CTF promo: gramophone break</title>
+<!--
+  The theme's gramophone deck (assets/js/gramophone/stage.js) for the break:
+  the needle drops, the camera swings round, then dives onto the record, whose
+  picture is the archipelago itself (a frame of the promo).
+    gramo.html?pic=<file url of a frame>&w=1920&h=1080[&at=1.5]
+  Captured with an eval of go() at t=0, like world.html.
+-->
+<script type="importmap">
+{
+  "imports": {
+    "three": "../../../CTFd/themes/igt/node_modules/three/build/three.module.js",
+    "three/addons/": "../../../CTFd/themes/igt/node_modules/three/examples/jsm/"
+  }
+}
+</script>
+<link rel="stylesheet" href="../../../CTFd/themes/igt/node_modules/@fontsource/barlow-condensed/800.css">
+<link rel="stylesheet" href="../../../CTFd/themes/igt/node_modules/@fontsource/barlow/600.css">
+<style>
+  html, body { margin: 0; overflow: hidden; }
+  .room { position: relative; background: linear-gradient(to bottom, transparent 64%, #f6d58e 64%), #2b86b3; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+</style>
+</head>
+<body>
+<div class="room" id="room"><canvas id="c"></canvas></div>
+<script type="module">
+  import { GramophoneStage, fontsReady } from "../../../CTFd/themes/igt/assets/js/gramophone/stage.js";
+  const q = new URLSearchParams(location.search);
+  const W = Number(q.get("w") || 1920), H = Number(q.get("h") || 1080);
+  const room = document.getElementById("room");
+  room.style.width = W + "px";
+  room.style.height = H + "px";
+  await fontsReady();
+  const stage = new GramophoneStage(document.getElementById("c"));
+  const img = new Image();
+  img.src = q.get("pic");
+  await img.decode();
+  const pic = document.createElement("canvas");
+  pic.width = img.naturalWidth;
+  pic.height = img.naturalHeight;
+  pic.getContext("2d").drawImage(img, 0, 0);
+  const OPEN = q.get("mode") === "open";
+  // The opening plays "IGT CTF" itself: the label carries the event's name.
+  stage.setTrack(OPEN ? { title: "IGT CTF", artist: "capture the flag", color: "#ffc93c", video: true }
+                      : { title: "Lantern Harbour", artist: "IGT CTF", color: "#ffc93c", video: true }, pic);
+
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const sm = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+  const BEAT = 60 / 123;
+  // Opening (mode=open): close on the tonearm as it swings over and drops the
+  // needle, round to the front while the song plays through the horn, then
+  // high over the record so the label fills the frame for the cut.
+  // Where the arm sits on the record's outer groove: let the stage put it there once.
+  stage.resize();
+  stage.render({ playing: true, progress: 0.06, level: 0, still: true });
+  const ON_YAW = stage.yaw, REST_YAW = Number(q.get("ry") || 1.75);
+  console.warn("ON_YAW " + ON_YAW.toFixed(3));
+  stage.yaw = REST_YAW; stage.lift = 1;
+  // The opening's arm, scripted: rest, lift, swing over the record, lower.
+  const NEEDLE = 1.9;
+  function armOpen(t) {
+    const swing = sm((t - 0.75) / 0.85);
+    const lift = t < 0.45 ? 0 : t < 0.7 ? sm((t - 0.45) / 0.25) : t < 1.6 ? 1 : 1 - sm((t - 1.6) / (NEEDLE - 1.6));
+    return { yaw: lerp(REST_YAW, ON_YAW, swing), lift: lift * 1.6 };
+  }
+  // Camera: from the front so the swing crosses the frame, round to the side
+  // while the song plays through the horn, then high over the label for the cut.
+  const OY = Number(q.get("oy") || 1.6), OT = Number(q.get("ot") || 0.7), OZ = Number(q.get("oz") || 1.45);
+  function camOpen(t) {
+    const a = sm((t - 2.0) / 2.0), c = sm((t - 4.3) / 2.3);
+    return {
+      yaw: lerp(lerp(OY + t * 0.03, 0.42, a), -1.0, c),
+      tilt: lerp(lerp(OT, 0.55, a), 1.02, c),
+      zoom: lerp(lerp(OZ + t * 0.03, 1.2, a), 2.05, c),
+    };
+  }
+  function cam(t) {
+    if (OPEN) return camOpen(t);
+    // Low on the tonearm side, swinging round to the front, then diving onto the record.
+    const a = sm(t / 2.6), d = sm((t - 2.75) / 1.15);
+    return {
+      yaw: lerp(lerp(1.15, 0.42, a), Number(q.get("dy") || -1.0), d),
+      tilt: lerp(lerp(0.32, 0.5, a), Number(q.get("dt") || 1.0), d),
+      zoom: lerp(lerp(1.9, 1.15, a), Number(q.get("dz") || 1.9), d),
+    };
+  }
+  // A close camera on the arm for the opening, aimed between the pivot and the
+  // record's edge; it hands over to the stage's own camera after the drop.
+  const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d);
+  const ARM_LOOK = [num("lx", 6), num("ly", 13), num("lz", 0.5)];
+  function armCam(t) {
+    const yaw = num("cy", 1.7) + t * 0.02, tilt = num("ct", 0.7), D = num("cd", 36) - t * 1.2;
+    const [x, y, z] = ARM_LOOK;
+    return { look: [x, y, z], pos: [x + D * Math.cos(tilt) * Math.sin(yaw), y + D * Math.sin(tilt), z + D * Math.cos(tilt) * Math.cos(yaw)] };
+  }
+  const HAND = [num("h0", 2.3), num("h1", 3.6)];
+  function frame(t) {
+    Object.assign(stage.view, cam(t));
+    stage.resize();
+    if (OPEN) {
+      const b = sm((t - HAND[0]) / (HAND[1] - HAND[0]));
+      if (b < 1) {
+        const c = stage.camera, v = stage.view, z = (v.zoom - 1) / (2.2 - 1);
+        const look = [2 + (-2 - 2) * z, 15 + (12.1 - 15) * z, 0.5 * z];
+        const a = armCam(t);
+        c.position.set(...a.pos.map((p, i) => lerp(p, c.position.getComponent(i), b)));
+        c.lookAt(...a.look.map((p, i) => lerp(p, look[i], b)));
+        c.updateMatrixWorld();
+      }
+    }
+    const level = 0.55 * Math.pow(1 - ((t / BEAT) % 1), 3);
+    if (!OPEN) {
+      stage.render({ playing: t > 0.12, progress: 0.1, level, still: false });
+      return;
+    }
+    // The platter turns from the start; the horn only pulses once the needle is down.
+    stage.render({ playing: true, progress: 0.06, level: t >= NEEDLE ? level : 0, still: false });
+    const arm = armOpen(t);
+    stage.yaw = arm.yaw; stage.lift = arm.lift;
+    stage.armYaw.rotation.y = arm.yaw;
+    stage.armLift.rotation.z = -0.07 * arm.lift;
+    stage.renderer.render(stage.scene, stage.camera);
+    if (!window.__touch && t >= NEEDLE) { window.__touch = t; console.warn("NEEDLE_DOWN " + t.toFixed(3)); }
+  }
+  window.go = () => {
+    const t0 = performance.now();
+    const loop = () => { frame((performance.now() - t0) / 1000); requestAnimationFrame(loop); };
+    loop();
+  };
+  if (q.has("at")) {
+    // Step at 30 fps so the arm and spin have travelled as far as in the take.
+    const at = Number(q.get("at"));
+    const real = performance.now;
+    let fake = real.call(performance);
+    performance.now = () => fake;
+    stage.last = fake;
+    for (let t = 0; t <= at + 1e-6; t += 1 / 30) { fake += 1000 / 30; frame(t); }
+    performance.now = real;
+  } else frame(0);
+  document.title = "ready";
+</script>
+</body>
+</html>
