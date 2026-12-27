@@ -3,11 +3,13 @@ import io
 import json
 import os
 import zipfile
+from unittest.mock import patch
 
 from CTFd.constants.themes import DEFAULT_THEME
 from CTFd.models import Challenges, Flags, Teams, Users
 from CTFd.utils import get_config, text_type
 from CTFd.utils.exports import export_ctf, import_ctf
+from CTFd.utils.uploads import get_uploader
 from tests.helpers import (
     create_ctfd,
     destroy_ctfd,
@@ -160,4 +162,30 @@ def test_import_ctf_defaults_theme_when_not_installed():
         with app.app_context():
             import_ctf("export.test_import_ctf_defaults_theme_when_not_installed.zip")
             assert get_config("ctf_theme") == DEFAULT_THEME
+    destroy_ctfd(app)
+
+
+def test_import_ctf_restores_uploads_when_os_sep_is_a_backslash():
+    """Test that import_ctf restores uploaded files on Windows"""
+    app = create_ctfd()
+    if not app.config.get("SQLALCHEMY_DATABASE_URI").startswith("sqlite"):
+        with app.app_context():
+            backup = export_ctf()
+            with zipfile.ZipFile(backup, "a") as z:
+                z.writestr("uploads/abc123/test.txt", b"content")
+            backup.seek(0)
+            with open("export.test_import_ctf_uploads.zip", "wb") as f:
+                f.write(backup.read())
+    destroy_ctfd(app)
+
+    app = create_ctfd()
+    if not app.config.get("SQLALCHEMY_DATABASE_URI").startswith("sqlite"):
+        with app.app_context():
+            # Zip entry names use "/" on every platform
+            with patch("os.sep", "\\"):
+                import_ctf("export.test_import_ctf_uploads.zip")
+            with get_uploader().open("abc123/test.txt") as f:
+                assert f.read() == b"content"
+            get_uploader().delete("abc123/test.txt")
+        os.remove("export.test_import_ctf_uploads.zip")
     destroy_ctfd(app)
