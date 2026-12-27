@@ -450,7 +450,7 @@ def import_ctf(backup, erase=True, ignore_overrides=False):
     files = [f for f in backup.namelist() if f.startswith("uploads/")]
     uploader = get_uploader()
     for f in files:
-        filename = f.split(os.sep, 1)
+        filename = f.split("/", 1)
 
         if (
             len(filename) < 2 or os.path.basename(filename[1]) == ""
