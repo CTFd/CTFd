@@ -285,3 +285,21 @@ def test_theme_template_disallow_loading_admin_templates():
                 os.path.join(app.root_path, "themes", "foo_disallow"),
                 ignore_errors=True,
             )
+
+
+def test_core_theme_text_direction():
+    """Core theme pages set lang and dir and load the matching stylesheet for the current language"""
+    app = create_ctfd()
+    with app.app_context():
+        for language, lang, direction in [
+            ("en", "en", "ltr"),
+            ("zh_CN", "zh-Hans-CN", "ltr"),
+            ("ar", "ar", "rtl"),
+            ("he", "he", "rtl"),
+        ]:
+            with app.test_client() as client:
+                client.set_cookie("localhost", "language", language)
+                html = client.get("/login").get_data(as_text=True)
+                assert f'<html lang="{lang}" dir="{direction}">' in html
+                assert ("main_rtl" in html) is (direction == "rtl")
+    destroy_ctfd(app)

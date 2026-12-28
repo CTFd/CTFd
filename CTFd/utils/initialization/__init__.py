@@ -45,7 +45,9 @@ from CTFd.utils.user import (
     get_current_user_attrs,
     get_current_user_recent_tracking,
     get_ip,
+    get_language_tag,
     get_locale,
+    get_text_direction,
     get_user_agent,
     is_admin,
 )
@@ -121,6 +123,8 @@ def init_template_globals(app):
     app.jinja_env.globals.update(get_current_team_attrs=get_current_team_attrs)
     app.jinja_env.globals.update(get_ip=get_ip)
     app.jinja_env.globals.update(get_locale=get_locale)
+    app.jinja_env.globals.update(get_language_tag=get_language_tag)
+    app.jinja_env.globals.update(get_text_direction=get_text_direction)
     # TODO: CTFd 4.0 utcnow is deprecated and we should either update this to return TZ aware or rename entirely
     app.jinja_env.globals.update(utcnow=datetime.datetime.utcnow)
     app.jinja_env.globals.update(Assets=Assets)

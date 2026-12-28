@@ -27,6 +27,7 @@
     "@vitejs/plugin-vue": "^6.0.0",
     "prettier": "^3.2.5",
     "rollup-plugin-copy": "^3.4.0",
+    "rtlcss": "^4.3.0",
     "sass": "^1.109.0",
     "vite": "^7.3.8"
   }

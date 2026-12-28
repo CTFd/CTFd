@@ -4,6 +4,7 @@ import re
 from flask import abort
 from flask import current_app as app
 from flask import redirect, request, session, url_for
+from flask_babel import get_locale as get_babel_locale
 
 from CTFd.cache import cache, clear_user_session
 from CTFd.constants.languages import Languages
@@ -275,6 +276,21 @@ def get_locale():
     # Detect the user's browser specified language
     languages = Languages.values()
     return request.accept_languages.best_match(languages)
+
+
+def get_language_tag():
+    """
+    BCP 47 language tag of the current page, for use in the HTML lang attribute
+    """
+    return str(get_babel_locale() or "en").replace("_", "-")
+
+
+def get_text_direction():
+    """
+    Text direction (ltr or rtl) of the current page's language
+    """
+    locale = get_babel_locale()
+    return locale.text_direction if locale else "ltr"
 
 
 def get_current_user_recent_ips():

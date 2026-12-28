@@ -47,7 +47,7 @@
       <div>
         <div class="tab-content">
           <div role="tabpanel" class="tab-pane fade show active" id="challenge">
-            <h2 class="challenge-name text-center pt-3">
+            <h2 class="challenge-name text-center pt-3" dir="auto">
               {{ challenge.name }}
             </h2>
             <h3 class="challenge-value text-center">
@@ -85,7 +85,7 @@
             </small>
             {% endif %}
 
-            <span class="challenge-desc">{% block description %}{{ challenge.html }}{% endblock %}</span>
+            <span class="challenge-desc" dir="auto">{% block description %}{{ challenge.html }}{% endblock %}</span>
 
             {% if challenge.connection_info %}
               <div class="mb-2">
@@ -111,7 +111,7 @@
                     {% if hint.content %}
                     <details>
                       <summary>{% trans %}View Hint{% endtrans %}{% if hint.title %}: {{ hint.title }}{% endif %}</summary>
-                      <div>{{ hint.html | safe }}</div>
+                      <div dir="auto">{{ hint.html | safe }}</div>
                     </details>
                     {% else %}
                     <details @toggle="showHint(event)">
@@ -120,7 +120,7 @@
                       {% else %}
                       <summary>Unlock Hint for {{ hint.cost }} point{{ hint.cost|pluralize }}</summary>
                       {% endif %}
-                      <div x-html="html"></div>
+                      <div x-html="html" dir="auto"></div>
                     </details>
                     {% endif %}
                   </div>
@@ -144,6 +144,7 @@
                         class="btn btn-info btn-file mb-1 d-inline-block px-2 w-100 text-truncate"
                         href="{{ file }}"
                         title="{{ filename }}"
+                        dir="auto"
                     >
                       <i class="fas fa-download"></i>
                       <small>

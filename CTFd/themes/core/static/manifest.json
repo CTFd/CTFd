@@ -161,6 +161,15 @@
       "_echarts-DMnUvCip.js"
     ]
   },
+  "assets/scss/main.rtl.scss": {
+    "file": "assets/main_rtl-BCT7XFsp.css",
+    "src": "assets/scss/main.rtl.scss",
+    "isEntry": true,
+    "name": "main_rtl",
+    "names": [
+      "main_rtl.css"
+    ]
+  },
   "assets/scss/main.scss": {
     "file": "assets/main-vVMP8eaE.css",
     "src": "assets/scss/main.scss",
