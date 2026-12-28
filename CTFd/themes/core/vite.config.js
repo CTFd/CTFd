@@ -2,10 +2,19 @@ const { resolve } = require("path");
 import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import copy from "rollup-plugin-copy";
+import rtlcss from "rtlcss";
+
+// Mirror *.rtl.scss entrypoints for right-to-left languages, the same way Bootstrap builds its RTL CSS
+const rtl = {
+  postcssPlugin: "rtl-entrypoints",
+  prepare: result =>
+    result.opts.from?.endsWith(".rtl.scss") ? rtlcss().prepare() : {},
+};
 
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [vue()],
+  css: { postcss: { plugins: [rtl] } },
   resolve: {
     alias: {
       "~": resolve(__dirname, "./node_modules/"),
@@ -67,6 +76,7 @@ export default defineConfig({
         users_private: resolve(__dirname, "assets/js/users/private.js"),
         users_list: resolve(__dirname, "assets/js/users/list.js"),
         main: resolve(__dirname, "assets/scss/main.scss"),
+        main_rtl: resolve(__dirname, "assets/scss/main.rtl.scss"),
         color_mode_switcher: resolve(__dirname, "assets/js/color_mode_switcher.js"),
       },
     },

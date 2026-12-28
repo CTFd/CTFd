@@ -1,0 +1,15 @@
+// Right-to-left version of main.scss. vite.config.js mirrors it with RTLCSS.
+@use "main";
+
+// Code stays left-to-right in every language
+pre,
+code {
+  /*rtl:ignore*/
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+pre {
+  /*rtl:ignore*/
+  text-align: left;
+}

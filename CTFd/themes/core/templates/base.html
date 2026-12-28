@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="{{ get_language_tag() }}" dir="{{ get_text_direction() }}">
 <head>
   <title>{{ title or Configs.ctf_name }}</title>
   <meta charset="utf-8">
@@ -9,7 +9,11 @@
   {{ meta | safe }}
 
   {% block stylesheets %}
-    {{ Assets.css("assets/scss/main.scss") }}
+    {% if get_text_direction() == "rtl" %}
+      {{ Assets.css("assets/scss/main.rtl.scss") }}
+    {% else %}
+      {{ Assets.css("assets/scss/main.scss") }}
+    {% endif %}
   {% endblock %}
 
   {{ Plugins.styles }}
