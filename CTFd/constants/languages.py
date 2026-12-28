@@ -30,6 +30,7 @@ class Languages(str, RawEnum):
     CROATIAN = "hr"
     CZECH = "cs"
     INDONESIAN = "id"
+    PERSIAN = "fa"
 
 
 LANGUAGE_NAMES = {
@@ -61,6 +62,7 @@ LANGUAGE_NAMES = {
     "hr": "Hrvatski",
     "cs": "Čeština",
     "id": "Bahasa Indonesia",
+    "fa": "فارسی",
 }
 
 SELECT_LANGUAGE_LIST = [("", "")] + [
