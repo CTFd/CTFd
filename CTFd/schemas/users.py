@@ -9,7 +9,12 @@ from CTFd.utils import get_config, string_types
 from CTFd.utils.crypto import verify_password
 from CTFd.utils.email import check_email_is_blacklisted, check_email_is_whitelisted
 from CTFd.utils.user import get_current_user, is_admin
-from CTFd.utils.validators import validate_country_code, validate_language
+from CTFd.utils.validators import (
+    validate_country_code,
+    validate_email_address,
+    validate_language,
+    validate_website,
+)
 
 
 class UserSchema(ma.ModelSchema):
@@ -33,25 +38,11 @@ class UserSchema(ma.ModelSchema):
         "email",
         allow_none=False,
         validate=[
-            validate.Email("Emails must be a properly formatted email address"),
+            validate_email_address,
             validate.Length(min=1, max=128, error="Emails must not be empty"),
         ],
     )
-    website = field_for(
-        Users,
-        "website",
-        validate=[
-            # This is a dirty hack to let website accept empty strings so you can remove your website
-            lambda website: (
-                validate.URL(
-                    error="Websites must be a proper URL starting with http or https",
-                    schemes={"http", "https"},
-                )(website)
-                if website
-                else True
-            )
-        ],
-    )
+    website = field_for(Users, "website", validate=[validate_website])
     language = field_for(Users, "language", validate=[validate_language])
     country = field_for(Users, "country", validate=[validate_country_code])
     password = field_for(Users, "password", required=True, allow_none=False)

@@ -99,3 +99,25 @@ def test_user_can_change_password():
         user = Users.query.filter_by(id=2).first()
         assert verify_password(data["password"], user.password) is True
     destroy_ctfd(app)
+
+
+def test_user_set_internationalized_profile():
+    """Test that a user can set an internationalized email address and website"""
+    app = create_ctfd()
+    with app.app_context():
+        register_user(app)
+        client = login_as_user(app)
+
+        data = {
+            "email": "সিটিএফডি@তৌহিদুর.বাংলা",
+            "confirm": "password",
+            "website": "https://তৌহিদুর.বাংলা",
+        }
+
+        r = client.patch("/api/v1/users/me", json=data)
+        assert r.status_code == 200
+
+        user = Users.query.filter_by(id=2).first()
+        assert user.email == data["email"]
+        assert user.website == data["website"]
+    destroy_ctfd(app)
