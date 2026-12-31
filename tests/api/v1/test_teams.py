@@ -362,6 +362,32 @@ def test_api_team_patch_me_logged_in_captain():
     destroy_ctfd(app)
 
 
+def test_api_team_patch_me_internationalized_profile():
+    """Can a team captain set an internationalized email address and website"""
+    app = create_ctfd(user_mode="teams")
+    with app.app_context():
+        user = gen_user(app.db)
+        team = gen_team(app.db)
+        team.members.append(user)
+        team.captain_id = 2
+        user.team_id = team.id
+        app.db.session.commit()
+        team_id = team.id
+        with login_as_user(app, name="user_name") as client:
+            r = client.patch(
+                "/api/v1/teams/me",
+                json={
+                    "email": "দল@তৌহিদুর.বাংলা",
+                    "website": "https://তৌহিদুর.বাংলা",
+                },
+            )
+            assert r.status_code == 200
+        team = Teams.query.filter_by(id=team_id).first()
+        assert team.email == "দল@তৌহিদুর.বাংলা"
+        assert team.website == "https://তৌহিদুর.বাংলা"
+    destroy_ctfd(app)
+
+
 def test_api_team_patch_me_logged_in_admin_captain():
     """Can an admin patch /api/v1/teams/me if logged in as a team captain"""
     app = create_ctfd(user_mode="teams")

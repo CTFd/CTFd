@@ -8,7 +8,11 @@ from CTFd.schemas.fields import TeamFieldEntriesSchema
 from CTFd.utils import get_config, string_types
 from CTFd.utils.crypto import verify_password
 from CTFd.utils.user import get_current_team, get_current_user, is_admin
-from CTFd.utils.validators import validate_country_code
+from CTFd.utils.validators import (
+    validate_country_code,
+    validate_email_address,
+    validate_website,
+)
 
 
 class TeamSchema(ma.ModelSchema):
@@ -31,24 +35,10 @@ class TeamSchema(ma.ModelSchema):
         Teams,
         "email",
         allow_none=False,
-        validate=validate.Email("Emails must be a properly formatted email address"),
+        validate=[validate_email_address],
     )
     password = field_for(Teams, "password", required=True, allow_none=False)
-    website = field_for(
-        Teams,
-        "website",
-        validate=[
-            # This is a dirty hack to let website accept empty strings so you can remove your website
-            lambda website: (
-                validate.URL(
-                    error="Websites must be a proper URL starting with http or https",
-                    schemes={"http", "https"},
-                )(website)
-                if website
-                else True
-            )
-        ],
-    )
+    website = field_for(Teams, "website", validate=[validate_website])
     country = field_for(Teams, "country", validate=[validate_country_code])
     bracket_id = field_for(Teams, "bracket_id")
     bracket_name = String(attribute="bracket.name", dump_only=True, default=None)

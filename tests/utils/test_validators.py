@@ -1,6 +1,13 @@
+import pytest
 from marshmallow import ValidationError
 
-from CTFd.utils.validators import is_safe_url, validate_country_code, validate_email
+from CTFd.utils.validators import (
+    is_safe_url,
+    validate_country_code,
+    validate_email,
+    validate_email_address,
+    validate_website,
+)
 from tests.helpers import create_ctfd, destroy_ctfd
 
 
@@ -224,3 +231,53 @@ def test_validate_email():
             assert validate_email(invalid_email) is False
         except AssertionError:
             print(invalid_email, "did not pass validation")
+
+
+def test_validate_email_address():
+    """Test that internationalized email addresses are accepted and malformed ones rejected"""
+    for email in [
+        "user@examplectf.com",
+        "test@bücher.de",
+        "সিটিএফডি@তৌহিদুর.বাংলা",
+        "用户@例子.广告",
+    ]:
+        assert validate_email_address(email) == email
+
+    for email in [
+        "user@",
+        "@examplectf.com",
+        "us er@example.com",
+        "user@exa mple.com",
+        "user@ctfd..io",
+        "üser..name@example.com",
+        "üser@exa mple.com",
+        "üser@bücher..de",
+        "üser@",
+    ]:
+        with pytest.raises(ValidationError):
+            validate_email_address(email)
+
+
+def test_validate_website():
+    """Test that internationalized website URLs are accepted and malformed ones rejected"""
+    for website in [
+        "",
+        "https://examplectf.com",
+        "https://bücher.de",
+        "https://তৌহিদুর.বাংলা",
+        "https://例え.テスト",
+        "https://bücher.de:8080/path?q=1#frag",
+        "https://user:pass@bücher.de/path",
+    ]:
+        assert validate_website(website) is True
+
+    for website in [
+        "javascript:alert(1)",
+        "ftp://example.com",
+        "https://exa mple.com",
+        "https://bücher",
+        "https://bücher.de:badport",
+        "https://exa_mple.com",
+    ]:
+        with pytest.raises(ValidationError):
+            validate_website(website)

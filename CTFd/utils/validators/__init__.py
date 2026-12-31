@@ -1,9 +1,9 @@
 import re
 import unicodedata
-from urllib.parse import urljoin, urlparse, urlsplit
+from urllib.parse import urljoin, urlparse, urlsplit, urlunsplit
 
 from flask import request
-from marshmallow import ValidationError
+from marshmallow import ValidationError, validate
 
 from CTFd.constants.languages import LANGUAGE_NAMES
 from CTFd.models import Users
@@ -70,6 +70,79 @@ def validate_email(email):
     if not email or "@" not in email or len(email) > 320:
         return False
     return bool(re.match(EMAIL_REGEX, email))
+
+
+EMAIL_ADDRESS_ERROR = "Emails must be a properly formatted email address"
+WEBSITE_ERROR = "Websites must be a proper URL starting with http or https"
+LOCAL_PART_SPECIALS = "!#$%&'*+-/=?^_`{|}~"
+
+
+def _is_valid_local_part(local_part):
+    if local_part.startswith(".") or local_part.endswith(".") or ".." in local_part:
+        return False
+    for character in local_part:
+        if character == ".":
+            continue
+        if character.isascii():
+            if not (character.isalnum() or character in LOCAL_PART_SPECIALS):
+                return False
+        elif character.isspace() or unicodedata.category(character) == "Cc":
+            return False
+    return True
+
+
+def validate_email_address(email):
+    if not isinstance(email, str):
+        raise ValidationError(EMAIL_ADDRESS_ERROR)
+    try:
+        validate.Email(error=EMAIL_ADDRESS_ERROR)(email)
+        return email
+    except ValidationError:
+        pass
+    local_part, separator, domain_part = email.rpartition("@")
+    if (
+        not separator
+        or not local_part
+        or not domain_part
+        or local_part.isascii()
+        or not _is_valid_local_part(local_part)
+    ):
+        raise ValidationError(EMAIL_ADDRESS_ERROR)
+    validate.Email(error=EMAIL_ADDRESS_ERROR)(f"a@{domain_part}")
+    return email
+
+
+def _encode_idna_url(url):
+    try:
+        parts = urlsplit(url)
+        hostname = parts.hostname
+        if not hostname:
+            return url
+        ascii_hostname = hostname.encode("idna").decode("ascii")
+        if ascii_hostname == hostname:
+            return url
+        userinfo = ""
+        if parts.username is not None:
+            userinfo = parts.username
+            if parts.password is not None:
+                userinfo += f":{parts.password}"
+            userinfo += "@"
+        netloc = f"{userinfo}{ascii_hostname}"
+        if parts.port is not None:
+            netloc += f":{parts.port}"
+        return urlunsplit(
+            (parts.scheme, netloc, parts.path, parts.query, parts.fragment)
+        )
+    except (UnicodeError, ValueError):
+        return url
+
+
+def validate_website(website):
+    if website:
+        validate.URL(error=WEBSITE_ERROR, schemes={"http", "https"})(
+            _encode_idna_url(website)
+        )
+    return True
 
 
 def unique_email(email, model=Users):
